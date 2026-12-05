@@ -68,13 +68,3 @@ export async function fetchComparison(
     alignedStart: response.aligned_start ?? null,
   };
 }
-
-export async function fetchAll(
-  portfolios: PortfolioInput[],
-  startDate: string,
-  endDate: string,
-  currency: string,
-  signal?: AbortSignal
-): Promise<PortfolioResult[]> {
-  return (await fetchComparison(portfolios, startDate, endDate, currency, signal)).results;
-}

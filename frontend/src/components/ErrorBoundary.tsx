@@ -6,8 +6,6 @@ interface ErrorBoundaryProps {
   children: ReactNode;
   /** Short description of what failed, shown in the fallback. */
   label?: string;
-  /** Called when the user clicks Retry, before the children re-render. */
-  onRetry?: () => void;
   /** When this value changes (e.g. new data arrives), a shown error is cleared. */
   resetKey?: unknown;
 }
@@ -38,7 +36,6 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
   }
 
   private handleRetry = () => {
-    this.props.onRetry?.();
     this.setState({ error: null });
   };
 

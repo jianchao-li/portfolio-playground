@@ -11,8 +11,6 @@ from app.models.portfolio import (
     ComparisonRequest,
     ComparisonResponse,
     Portfolio,
-    PortfolioStats,
-    PerformanceData,
 )
 from app.services.analyzer import AnalysisResult, PortfolioAnalyzer
 from app.services.asset_info import get_currencies as get_asset_currencies

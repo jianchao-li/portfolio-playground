@@ -1,4 +1,3 @@
-import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
 import { parseRetryAfter, rateLimitMessage } from '@/lib/errors';
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -97,14 +96,6 @@ async function fetchFromAPI<T>(
   }
 
   return response.json();
-}
-
-/**
- * Supported currencies. Served from a constant bundled with the frontend
- * (see lib/currencies.ts), so it costs no request to the backend.
- */
-export async function fetchCurrencies(): Promise<CurrencyInfo[]> {
-  return [...SUPPORTED_CURRENCIES];
 }
 
 export async function analyzePortfolio(
