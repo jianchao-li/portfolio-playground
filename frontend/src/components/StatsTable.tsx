@@ -114,8 +114,8 @@ interface StatsTableProps {
   onHighlight?: (index: number | null) => void;
   /** First/last date actually covered by the data, for the methodology note. */
   dataWindow?: { start: string; end: string; staggered?: boolean } | null;
-  /** Currency the stats are computed in. */
-  currency?: string;
+  /** Source line shown under the table (source, as-of date, currency). */
+  sourceNote?: string | null;
   /** Date every portfolio was clipped to (align start dates), or null. */
   alignedStart?: string | null;
   /** "Align start dates" control; shown only when portfolios start on different dates. */
@@ -172,7 +172,7 @@ function AlignControl({ checked, onChange, disabled, windows }: NonNullable<Stat
 }
 
 export default function StatsTable({
-  stats, onHighlight, dataWindow, currency, alignedStart, align, unconvertedCurrencies = [],
+  stats, onHighlight, dataWindow, sourceNote, alignedStart, align, unconvertedCurrencies = [],
   rebalance = 'none',
 }: StatsTableProps) {
   return (
@@ -255,8 +255,6 @@ export default function StatsTable({
               {' · '}
             </>
           )}
-          {currency && <>{currency} · </>}
-          Dividends reinvested ·{' '}
           {rebalance === 'none'
             ? 'Buy-and-hold, no rebalancing'
             : `Rebalanced ${rebalance} to target weights (no costs)`}
@@ -271,6 +269,7 @@ export default function StatsTable({
           )}
         </p>
       )}
+      {stats.length > 0 && sourceNote && <p className="source-note">{sourceNote}</p>}
     </div>
   );
 }

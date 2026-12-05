@@ -17,6 +17,7 @@ import {
 } from '@/lib/portfolios';
 import { getPortfolioColor } from '@/lib/colors';
 import FooterLinks from '@/components/FooterLinks';
+import { DATA_SOURCE, sourceNote } from '@/lib/sourceNote';
 import { SITE_LINKS } from '@/lib/site';
 import { formatPercent } from '@/lib/formatting';
 import { URL_STATE_VERSION, UrlStateConfig, alignParam, parseUrlState, serializeUrlState } from '@/lib/urlState';
@@ -110,11 +111,6 @@ function rangeStart(end: string, years: number | null): string {
   else d.setUTCFullYear(d.getUTCFullYear() - years);
   return d.toISOString().split('T')[0];
 }
-
-const formatLongDate = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
-    month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
-  });
 
 /** Turn transport-level errors into something a visitor can act on. */
 const friendlyError = (message: string) =>
@@ -657,6 +653,8 @@ export default function PortfolioPlayground({
   }, [results]);
   // Currency the shown results are in (lags the selector while a refresh runs)
   const loadedCurrency = loadedKeyRef.current.split('|')[2];
+  // Source line under the chart and the table: the shown data's latest date and currency
+  const resultsSource = dataWindow ? sourceNote(dataWindow.end, loadedCurrency) : null;
   // Rebalancing the shown results were computed with
   const loadedRebalance = loadedKeyRef.current.split('|')[4] as Rebalance;
 
@@ -679,6 +677,7 @@ export default function PortfolioPlayground({
     endDate,
     alignedStart,
     rebalance: loadedRebalance,
+    source: DATA_SOURCE,
     notes: EXPORT_NOTES,
     url: shareUrl(),
   });
@@ -729,8 +728,6 @@ export default function PortfolioPlayground({
   // Warm requests take well under a second; a load this long is almost always
   // the free-tier backend waking up (~45 s), so say so instead of looking stuck
   const slowLoad = useDelayedFlag(loading, SLOW_LOAD_MS);
-  // Latest market data shown (for the footer's "as of" note)
-  const dataAsOf = results.reduce<string | null>((max, r) => (max && max > r.dataEnd ? max : r.dataEnd), null);
   const showEmpty = !loading && results.length === 0;
   // Shown results don't match the selected range/currency: loading, or the
   // refresh failed (an error with Retry is shown above)
@@ -1010,6 +1007,7 @@ export default function PortfolioPlayground({
               />
             </Suspense>
           )}
+          {!firstLoad && resultsSource && <p className="source-note">{resultsSource}</p>}
         </div>
 
         <div className="results-card results-card-table">
@@ -1021,7 +1019,7 @@ export default function PortfolioPlayground({
                 stats={statsData}
                 onHighlight={setHighlightedIndex}
                 dataWindow={dataWindow}
-                currency={loadedCurrency}
+                sourceNote={resultsSource}
                 alignedStart={alignedStart}
                 align={startsDiffer ? {
                   checked: align,
@@ -1089,8 +1087,6 @@ export default function PortfolioPlayground({
         <p>
           Educational tool, not financial advice. Results are hypothetical backtests, not actual
           trading, and past performance does not guarantee future results.
-          Prices from Yahoo Finance (adjusted closes, dividends reinvested)
-          {dataAsOf && <>; market data as of <time dateTime={dataAsOf}>{formatLongDate(dataAsOf)}</time></>}.
         </p>
         <FooterLinks />
       </footer>

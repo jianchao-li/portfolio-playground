@@ -63,6 +63,8 @@ export interface ExportInput {
   alignedStart?: string | null;
   /** Rebalancing schedule ('none' = buy-and-hold). */
   rebalance?: 'none' | 'monthly' | 'quarterly' | 'annually';
+  /** Who supplied the data and computed the results (Source row). */
+  source?: string;
   /** Methodology notes, one per row. */
   notes: string[];
   /** Page URL that reproduces this view. */
@@ -70,7 +72,8 @@ export interface ExportInput {
 }
 
 /**
- * The export: a short header (window, currency, methodology), the statistics
+ * The export: a short header (window, currency, source, as-of date,
+ * methodology), the statistics
  * table (returns and ratios as decimals), then daily values for every
  * portfolio on the union of their dates (blank before a portfolio starts).
  */
@@ -84,6 +87,10 @@ export function buildExportCsv(input: ExportInput): string {
   if (input.alignedStart) rows.push(['Aligned start date', input.alignedStart]);
   rows.push(['Rebalancing', rebalanceText(input.rebalance ?? 'none')]);
   if (input.url) rows.push(['Link', input.url]);
+  if (input.source) rows.push(['Source', input.source]);
+  // Latest date with data in the export
+  const asOf = portfolios.map((p) => p.performance.dates[p.performance.dates.length - 1]).filter(Boolean).sort().pop();
+  if (asOf) rows.push(['Data as of', asOf]);
   for (const note of input.notes) rows.push(['Note', note]);
   rows.push([]);
 
