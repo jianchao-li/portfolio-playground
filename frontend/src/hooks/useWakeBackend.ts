@@ -17,20 +17,19 @@ const WAKE_TIMEOUT_MS = 90_000;
  * preflight, no console noise if CORS doesn't allow this origin). Skipped when
  * the visitor asked to save data. /health has no rate limit on the backend.
  */
-export function useWakeBackend({ enabled = true, apiBase = API_BASE }: { enabled?: boolean; apiBase?: string } = {}) {
+export function useWakeBackend() {
   useEffect(() => {
-    if (!enabled) return;
     const storage = typeof sessionStorage !== 'undefined' ? sessionStorage : undefined;
     if (!shouldWake({ saveData: prefersSaveData(), alreadyWoken: readWokenFlag(storage) })) return;
 
     return whenIdle(() => {
       writeWokenFlag(storage);
-      fetch(healthUrl(apiBase), {
+      fetch(healthUrl(API_BASE), {
         mode: 'no-cors',
         cache: 'no-store',
         credentials: 'omit',
         signal: AbortSignal.timeout(WAKE_TIMEOUT_MS),
       }).catch(() => {});
     });
-  }, [enabled, apiBase]);
+  }, []);
 }

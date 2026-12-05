@@ -17,12 +17,3 @@ export function drawdownSeries(values: readonly number[]): number[] {
   }
   return out;
 }
-
-/** Deepest drawdown (most negative value), or 0 for an empty or rising series. */
-export function maxDrawdown(values: readonly number[]): number {
-  let worst = 0;
-  for (const d of drawdownSeries(values)) {
-    if (d < worst) worst = d;
-  }
-  return worst;
-}

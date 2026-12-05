@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useRef, useCallback, useMemo } from 'react';
-import { CurrencyInfo } from '@/lib/api';
 import { SUPPORTED_CURRENCIES } from '@/lib/currencies';
 import { useClickOutside } from '@/hooks/useClickOutside';
 
@@ -9,15 +8,12 @@ interface CurrencySelectorProps {
   value: string;
   onChange: (currency: string) => void;
   disabled?: boolean;
-  /** Defaults to the bundled list of backend-supported currencies */
-  currencies?: readonly CurrencyInfo[];
 }
 
 export default function CurrencySelector({
   value,
   onChange,
   disabled = false,
-  currencies = SUPPORTED_CURRENCIES,
 }: CurrencySelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -35,20 +31,20 @@ export default function CurrencySelector({
 
   useClickOutside([triggerRef, dropdownRef], close);
 
-  const selected = currencies.find((c) => c.code === value);
+  const selected = SUPPORTED_CURRENCIES.find((c) => c.code === value);
 
   const filtered = useMemo(() => {
-    if (!search.trim()) return currencies;
+    if (!search.trim()) return SUPPORTED_CURRENCIES;
     const q = search.toLowerCase();
-    return currencies.filter(
+    return SUPPORTED_CURRENCIES.filter(
       (c) =>
         c.code.toLowerCase().includes(q) ||
         c.name.toLowerCase().includes(q)
     );
-  }, [search, currencies]);
+  }, [search]);
 
   const toggleOpen = () => {
-    if (disabled || currencies.length === 0) return;
+    if (disabled) return;
     if (isOpen) {
       close();
     } else {
