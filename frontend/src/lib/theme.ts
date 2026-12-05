@@ -8,18 +8,6 @@ export const CHART_TOOLTIP_STYLE = {
   lineHeight: '1.4',
 };
 
-export const CHART_TOOLTIP_ITEM_STYLE = {
-  padding: '1px 0',
-  fontSize: '12px',
-};
-
-export const CHART_TOOLTIP_LABEL_STYLE = {
-  fontSize: '11px',
-  fontWeight: 500,
-  color: '#5f6368',
-  marginBottom: '2px',
-};
-
 export const CHART_AXIS_STYLE = {
   stroke: '#c9ced6',
   tick: { fill: '#5f6368', fontSize: 12 },

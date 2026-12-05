@@ -240,8 +240,3 @@ def get_close(ticker: str, start_date: date, end_date: date) -> pd.Series:
     if ticker not in frame.columns:
         return pd.Series(dtype=float)
     return frame[ticker].dropna()
-
-
-def log_stats() -> None:  # pragma: no cover - debugging aid
-    with _lock:
-        logging.info("price cache: %d symbols", len(_entries))

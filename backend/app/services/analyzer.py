@@ -75,11 +75,6 @@ class PortfolioAnalyzer:
             logging.warning("Failed to fetch risk-free rates: %s", e)
             return None
 
-    def fetch_risk_free_rate(self, start_date: date, end_date: date) -> float:
-        """Average annual risk-free rate over the range, as a decimal."""
-        return mean_risk_free_rate(self.fetch_risk_free_rates(start_date, end_date),
-                                   start_date, end_date)
-
     def fetch_prices(self, symbols: list[str], start_date: date, end_date: date) -> pd.DataFrame:
         """Fetch raw adjusted close prices for the given symbols.
 
