@@ -1,5 +1,14 @@
 # Version History
 
+## 2026-12-05
+
+### Performance
+- **Faster Preset Clicks After a Cold Start**: Adding a preset (e.g. NASDAQ 100) while the background preset prefetch is still running now waits for that request instead of aborting it and sending a second one
+- **Single-Flight Price Downloads**: Concurrent requests for the same symbol share one Yahoo download instead of each downloading the full history
+- **Startup Cache Warm-Up**: The backend loads the preset symbols and the T-bill series in the background as soon as it starts (off with `WARM_CACHE=0`)
+- **Wake-Up Notice**: A load that takes more than 4 seconds says the server is waking up, instead of looking stuck
+- **Keep-Alive**: The GitHub Actions keep-alive (which GitHub had disabled after 60 days of inactivity) now pings `/health` every 10 minutes; an external uptime monitor is documented as the primary keep-alive
+
 ## 2026-11-20
 
 ### SEO

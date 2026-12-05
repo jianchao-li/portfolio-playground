@@ -93,3 +93,38 @@ export function canPrefetch(
 ): boolean {
   return !saveData && !hidden && now >= backoffUntil;
 }
+
+/**
+ * A batched /prefetch request still in flight. A preset click while it runs
+ * waits for it instead of aborting it and asking the backend again: on a
+ * cold backend both would wait for the same wake-up, and the second request
+ * would repeat the first one's downloads.
+ */
+export interface InflightBatch {
+  key: string;
+  names: ReadonlySet<string>;
+  /** The store this batch fills, or null if it failed (never rejects). */
+  promise: Promise<PrefetchStore | null>;
+}
+
+/** True if `inflight` will deliver every one of `presets` for `key`. */
+export function inflightCovers(
+  inflight: InflightBatch | null, key: string, presets: readonly PrefetchPreset[]
+): boolean {
+  return !!inflight && inflight.key === key && presets.every((p) => inflight.names.has(p.name));
+}
+
+/**
+ * The prefetched response for `preset` under `key`: from `store` right away,
+ * else from an in-flight batch for the same key that includes it (waiting
+ * for it), else null (the caller then calls /analyze itself).
+ */
+export async function awaitPrefetched(
+  store: PrefetchStore, inflight: InflightBatch | null, key: string, preset: PrefetchPreset
+): Promise<AnalysisResponse | null> {
+  const hit = lookup(store, key, preset);
+  if (hit) return hit;
+  if (!inflightCovers(inflight, key, [preset])) return null;
+  const landed = await inflight!.promise.catch(() => null);
+  return landed ? lookup(landed, key, preset) : null;
+}

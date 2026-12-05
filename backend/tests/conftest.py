@@ -1,4 +1,9 @@
 """Offline test fixtures: synthetic Yahoo data instead of network downloads."""
+import os
+
+# No background cache warm-up (it would hit Yahoo) when a test starts the app
+os.environ.setdefault("WARM_CACHE", "0")
+
 from datetime import date, timedelta
 
 import numpy as np
