@@ -260,6 +260,14 @@ test('loads the default portfolios from the backend', async () => {
     `the page did not call the mock backend; build with NEXT_PUBLIC_API_URL=${API_URL}`);
 });
 
+test('key takeaways are worded from the statistics, and the footer links the policies', async () => {
+  const summary = await page.$eval('.summary-panel', (e) => e.textContent);
+  assert.match(summary, /Highest return: /);
+  assert.match(summary, /Hypothetical backtest/);
+  const footerLinks = await page.$$eval('.site-footer a', (as) => as.map((a) => a.getAttribute('href')));
+  assert.ok(footerLinks.includes('/terms') && footerLinks.includes('/privacy'), `footer links: ${footerLinks}`);
+});
+
 test('preset prefetch: one batched /prefetch after idle, then preset clicks skip the network', async () => {
   await page.waitForFunction(() => true);
   for (let i = 0; i < 60 && !requestLog.some(isPrefetch); i++) await sleep(100);

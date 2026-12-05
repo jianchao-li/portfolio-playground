@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+### Trust
+- **Terms of Use and Privacy Policy**: New `/terms` and `/privacy` pages (in the sitemap, linked from every footer) covering no investment advice, hypothetical results, third-party data, acceptable use, and exactly what the server and hosting logs record
+- **Hypothetical-Results Disclosure**: The disclaimer, footer, methodology and terms now say plainly that results are backtests calculated after the fact, not real trading, and leave out taxes and trading costs
+- **Key Takeaways Replace the AI Panel**: The in-browser LLM analysis (a ~900MB opt-in download that could misstate numbers) is replaced by a summary worded from the statistics themselves: highest return, best Sharpe, lowest volatility, smallest drawdown and the return/drawdown trade-off. It always matches the table, renders on the server, and drops the `@mlc-ai/web-llm` dependency
+- **Accurate Licensing Claim**: The FAQ no longer calls the project open source (the code is public but all rights reserved)
+
 ### Performance
 - **Faster Preset Clicks After a Cold Start**: Adding a preset (e.g. NASDAQ 100) while the background preset prefetch is still running now waits for that request instead of aborting it and sending a second one
 - **Single-Flight Price Downloads**: Concurrent requests for the same symbol share one Yahoo download instead of each downloading the full history
