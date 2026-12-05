@@ -16,21 +16,13 @@ export const METRIC_DEFINITIONS: Record<string, string> = {
 };
 
 /**
- * What every backtested figure on the site is (and isn't). Shown in the
- * disclaimer, the Terms of Use and next to the results.
+ * What every backtested figure on the site is (and isn't). Shown in the Terms
+ * of Use, the About and methodology pages.
  */
 export const HYPOTHETICAL_NOTICE =
   'Results are hypothetical: they are backtests calculated after the fact from historical prices, ' +
   'not the returns of any real account or trade, and they leave out taxes and trading costs. ' +
   'Past performance does not guarantee future results.';
-
-export const DISCLAIMER =
-  'For informational and educational purposes only — not financial advice. ' +
-  `${HYPOTHETICAL_NOTICE} ` +
-  'The author is not a financial advisor, and use of this tool does not create an advisory ' +
-  'relationship. Data may be inaccurate, delayed, or incomplete. The author assumes no liability for any losses or damages ' +
-  'arising from reliance on information provided. Consult a qualified financial professional before ' +
-  'making investment decisions.';
 
 /** "How it works" paragraphs. */
 export const METHODOLOGY: { heading: string; text: string }[] = [

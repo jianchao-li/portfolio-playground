@@ -263,6 +263,7 @@ export default function StatsTable({
           {' · '}Annualized over calendar time
           (annualized return needs about a year of data) · Sharpe and Sortino use the average
           13-week US T-bill rate when positive
+          {' · '}<a href="/methodology#statistics">How these are calculated</a>
           {unconvertedCurrencies.length > 0 && (
             <span className="footnote-line">{' '}
               Holdings priced in {listText(unconvertedCurrencies.map(currencyLabel))} use their quoted prices as if in USD; currency conversion for these is not applied yet.

@@ -260,13 +260,17 @@ test('loads the default portfolios from the backend', async () => {
     `the page did not call the mock backend; build with NEXT_PUBLIC_API_URL=${API_URL}`);
 });
 
-test('key takeaways are worded from the statistics; About and the policies are linked', async () => {
+test('key takeaways are worded from the statistics; About, methodology and policies are linked', async () => {
   const summary = await page.$eval('.summary-panel', (e) => e.textContent);
   assert.match(summary, /Highest return: /);
   assert.match(summary, /Hypothetical backtest/);
   const footerLinks = await page.$$eval('.site-footer a', (as) => as.map((a) => a.getAttribute('href')));
-  assert.ok(['/about', '/terms', '/privacy'].every((h) => footerLinks.includes(h)), `footer links: ${footerLinks}`);
+  assert.ok(['/about', '/methodology', '/terms', '/privacy'].every((h) => footerLinks.includes(h)), `footer links: ${footerLinks}`);
   assert.equal(await page.$eval('.header-link-about', (a) => a.getAttribute('href')), '/about');
+  assert.equal(await page.$eval('.header-link-methodology', (a) => a.getAttribute('href')), '/methodology');
+  assert.equal(await page.$eval('.header-link-terms', (a) => a.getAttribute('href')), '/terms');
+  assert.equal(await page.$eval('.header-link-privacy', (a) => a.getAttribute('href')), '/privacy');
+  assert.equal(await page.$eval('.stats-footnote a', (a) => a.getAttribute('href')), '/methodology#statistics');
 });
 
 test('preset prefetch: one batched /prefetch after idle, then preset clicks skip the network', async () => {
@@ -458,10 +462,12 @@ test('keyboard and ARIA basics: tooltips, labelled focus stops with a visible in
   await page.keyboard.press('Escape');
   assert.ok(!(await tooltipOf('.stats-table .info-icon')), 'Esc closes the tooltip');
 
-  await page.focus('.disclaimer-link');
-  assert.ok(await tooltipOf('.disclaimer-link'), 'disclaimer opens on focus');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.focus('.stats-table .info-icon');
+  assert.ok(await tooltipOf('.stats-table .info-icon'), 'tooltip reopens on focus');
   await page.keyboard.press('Tab');
-  assert.ok(!(await tooltipOf('.disclaimer-link')), 'disclaimer closes on blur');
+  assert.ok(!(await tooltipOf('.stats-table .info-icon')), 'tooltip closes on blur');
+  assert.equal(await page.$('.disclaimer-link'), null, 'no header disclaimer tooltip');
 
   // Every Tab stop from the top has an accessible name and a focus indicator
   await page.evaluate(() => document.activeElement?.blur());

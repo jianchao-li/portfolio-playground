@@ -72,7 +72,7 @@ export default async function LandingView({ kind, slug }: { kind: LandingKind; s
                 ? 'Buy-and-hold, dividends reinvested.'
                 : `Rebalanced ${page.rebalance}, dividends reinvested.`}{' '}
               Change the dates, currency or holdings above to run your own version, or read{' '}
-              <a href="/#how-it-works">how the backtest works</a>.
+              <a href="/methodology">how the backtest works</a>.
             </p>
             {related.length > 0 && (
               <>

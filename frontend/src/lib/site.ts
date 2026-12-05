@@ -23,6 +23,15 @@ export const SOURCE_URL = 'https://github.com/jianchao-li/portfolio-playground';
 export const ISSUES_URL = `${SOURCE_URL}/issues`;
 export const CHANGELOG_URL = `${SOURCE_URL}/blob/master/VERSION_HISTORY.md`;
 
+/** Site links shown, in this order, in both the header and the footer. */
+export const SITE_LINKS = [
+  { key: 'about', label: 'About', href: '/about' },
+  { key: 'methodology', label: 'Methodology', href: '/methodology' },
+  { key: 'source', label: 'Source code', href: SOURCE_URL },
+  { key: 'terms', label: 'Terms of Use', href: '/terms' },
+  { key: 'privacy', label: 'Privacy', href: '/privacy' },
+] as const;
+
 /**
  * Whether search engines may index this deployment. Vercel preview and
  * development deployments set VERCEL_ENV to something other than
