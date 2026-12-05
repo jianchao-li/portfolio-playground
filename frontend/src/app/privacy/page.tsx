@@ -1,7 +1,7 @@
-import LegalPage, { legalMetadata } from '@/components/LegalPage';
+import TextPage, { textPageMetadata } from '@/components/TextPage';
 import { AUTHOR, SITE_NAME } from '@/lib/site';
 
-export const metadata = legalMetadata(
+export const metadata = textPageMetadata(
   'Privacy Policy',
   `How ${SITE_NAME} handles information: no accounts, cookies, analytics or ads; what the server and hosting logs record, and why.`,
   '/privacy',
@@ -9,7 +9,7 @@ export const metadata = legalMetadata(
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="2026-12-05">
+    <TextPage title="Privacy Policy" updated="2026-12-05">
       <p className="guide-lead">
         {SITE_NAME} has no accounts, sets no cookies, and runs no analytics, advertising or
         tracking scripts. This page explains the small amount of information the site does
@@ -99,6 +99,6 @@ export default function PrivacyPage() {
         <a href={AUTHOR.url}>{new URL(AUTHOR.url).host}</a>. See also the{' '}
         <a href="/terms">Terms of Use</a>.
       </p>
-    </LegalPage>
+    </TextPage>
   );
 }

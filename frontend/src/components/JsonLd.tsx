@@ -1,7 +1,7 @@
 import { FAQ } from '@/lib/content';
 import type { LandingPage } from '@/lib/landingPages';
 import { landingPath } from '@/lib/landingPages';
-import { ABOUT_URL, AUTHOR, SITE_NAME, SITE_URL, SOURCE_URL } from '@/lib/site';
+import { ABOUT_URL, AUTHOR, AUTHOR_PROFILES, SITE_NAME, SITE_URL, SOURCE_URL } from '@/lib/site';
 
 type Thing = Record<string, unknown>;
 
@@ -14,7 +14,8 @@ const person: Thing = {
   '@id': PERSON_ID,
   name: AUTHOR.name,
   url: AUTHOR.url,
-  sameAs: ['https://github.com/jianchao-li'],
+  jobTitle: 'Research engineer',
+  sameAs: AUTHOR_PROFILES.map((p) => p.url),
 };
 
 const website: Thing = {
@@ -87,6 +88,24 @@ export const landingGraph = (page: LandingPage) => {
         { '@type': 'ListItem', position: 1, name: SITE_NAME, item: `${SITE_URL}/` },
         { '@type': 'ListItem', position: 2, name: page.linkLabel, item: url },
       ],
+    },
+  ]);
+};
+
+export const aboutGraph = () => {
+  const url = `${SITE_URL}/about`;
+  return graph([
+    website,
+    person,
+    app,
+    {
+      '@type': 'AboutPage',
+      '@id': url,
+      url,
+      name: `About ${SITE_NAME}`,
+      isPartOf: { '@id': WEBSITE_ID },
+      about: { '@id': APP_ID },
+      mainEntity: { '@id': PERSON_ID },
     },
   ]);
 };

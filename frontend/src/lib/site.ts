@@ -11,8 +11,17 @@ export const AUTHOR = {
   name: 'Jianchao Li',
   url: 'https://jianchao.xyz',
 };
+/** The author's public profiles (About page and Person structured data). */
+export const AUTHOR_PROFILES = [
+  { label: 'GitHub', url: 'https://github.com/jianchao-li' },
+  { label: 'LinkedIn', url: 'https://www.linkedin.com/in/jianchao-li/' },
+  { label: 'X', url: 'https://x.com/jianchao2017' },
+];
+/** The project's write-up on the author's site. */
 export const ABOUT_URL = 'https://jianchao.xyz/projects/portfolio-playground/';
 export const SOURCE_URL = 'https://github.com/jianchao-li/portfolio-playground';
+export const ISSUES_URL = `${SOURCE_URL}/issues`;
+export const CHANGELOG_URL = `${SOURCE_URL}/blob/master/VERSION_HISTORY.md`;
 
 /**
  * Whether search engines may index this deployment. Vercel preview and

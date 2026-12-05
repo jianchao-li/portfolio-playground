@@ -748,7 +748,7 @@ export default function PortfolioPlayground({
               : <p className="brand">Portfolio Playground</p>}
             <div className="header-subtitle">
               <h1 className="header-tagline">{title}</h1>
-              <a className="header-link header-link-about" href="https://jianchao.xyz/projects/portfolio-playground/" target="_blank" rel="noopener noreferrer">About</a>
+              <a className="header-link header-link-about" href="/about">About</a>
               <a className="header-link header-link-source" href="https://github.com/jianchao-li/portfolio-playground" target="_blank" rel="noopener noreferrer">Source Code</a>
               <InfoTip
                 label="Disclaimer"
