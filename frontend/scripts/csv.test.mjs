@@ -71,6 +71,7 @@ const sample = {
   ],
   currency: 'JPY', startDate: '2024-01-01', endDate: '2024-01-12', alignedStart: '2024-01-11',
   notes: ['Dividends reinvested.'], url: 'http://localhost:3000/?v=1&p=@VOO',
+  source: 'Yahoo Finance; Portfolio Playground calculations',
 };
 
 test('export: header, stats and daily values', () => {
@@ -80,6 +81,8 @@ test('export: header, stats and daily values', () => {
   assert.deepEqual(rows[3], ['Aligned start date', '2024-01-11']);
   assert.deepEqual(rows[4], ['Rebalancing', 'None (buy-and-hold; weights drift with prices)']);
   assert.ok(rows.some((r) => r[0] === 'Note' && r[1] === 'Dividends reinvested.'));
+  assert.ok(rows.some((r) => r[0] === 'Source' && r[1] === 'Yahoo Finance; Portfolio Playground calculations'));
+  assert.ok(rows.some((r) => r[0] === 'Data as of' && r[1] === '2024-01-12'), 'latest date across portfolios');
 
   const header = rows.findIndex((r) => r[0] === 'Portfolio');
   assert.deepEqual(rows[header].slice(4), ['Total return', 'Annualized return', 'Volatility', 'Sharpe ratio', 'Sortino ratio', 'Max drawdown']);

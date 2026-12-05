@@ -659,6 +659,14 @@ a.brand:hover {
   text-underline-offset: 2px;
 }
 
+/* "Source: …, data as of …" line closing the chart and table cards */
+.source-note {
+  margin: 0.6rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--fg-secondary);
+}
+
 @media (max-width: 1400px) {
   .results-row {
     flex-direction: column;

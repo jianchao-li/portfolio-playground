@@ -264,6 +264,10 @@ test('key takeaways are worded from the statistics; About, methodology and polic
   const summary = await page.$eval('.summary-panel', (e) => e.textContent);
   assert.match(summary, /Highest return: /);
   assert.match(summary, /Hypothetical backtest/);
+  const sources = await page.$$eval('.source-note', (ps) => ps.map((p) => p.textContent));
+  assert.equal(sources.length, 2, 'a source line under the chart and under the table');
+  assert.equal(sources[0], sources[1]);
+  assert.match(sources[0], /^Source: Yahoo Finance; Portfolio Playground calculations\. Data as of \w+ \d{1,2}, \d{4}\. Total return in USD, dividends reinvested\. Hypothetical backtest\.$/);
   const footerLinks = await page.$$eval('.site-footer a', (as) => as.map((a) => a.getAttribute('href')));
   assert.ok(['/about', '/methodology', '/terms', '/privacy'].every((h) => footerLinks.includes(h)), `footer links: ${footerLinks}`);
   assert.equal(await page.$eval('.header-link-about', (a) => a.getAttribute('href')), '/about');
