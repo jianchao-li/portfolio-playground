@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useMemo, lazy, Suspense, type ReactNode } from 'react';
 import PortfolioBuilder from '@/components/PortfolioBuilder';
 import CurrencySelector from '@/components/CurrencySelector';
-import InsightsPanel from '@/components/InsightsPanel';
+import SummaryPanel from '@/components/SummaryPanel';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import AddMenu from '@/components/AddMenu';
 import InfoTip from '@/components/InfoTip';
@@ -18,7 +18,7 @@ import {
 } from '@/lib/portfolios';
 import { getPortfolioColor } from '@/lib/colors';
 import { DISCLAIMER } from '@/lib/content';
-import { ABOUT_URL, AUTHOR, SOURCE_URL } from '@/lib/site';
+import FooterLinks from '@/components/FooterLinks';
 import { formatPercent } from '@/lib/formatting';
 import { URL_STATE_VERSION, UrlStateConfig, alignParam, parseUrlState, serializeUrlState } from '@/lib/urlState';
 import type { ExportInput } from '@/lib/csv';
@@ -663,6 +663,8 @@ export default function PortfolioPlayground({
 
   // Each portfolio's real data window; the align control only shows when they differ
   const windows = useMemo(() => results.map((r) => ({ name: r.name, start: r.dataStart, end: r.dataEnd })), [results]);
+  // Aligned results share a start; otherwise statistics cover each portfolio's own period
+  const samePeriod = alignedStart !== null || new Set(results.map((r) => r.dataStart)).size <= 1;
   const startsDiffer = new Set(windows.map((w) => w.start)).size > 1;
 
   // Non-USD trading currencies among the holdings (shown as "not converted")
@@ -1050,12 +1052,14 @@ export default function PortfolioPlayground({
 
       </ErrorBoundary>
 
-      {/* AI Insights Panel */}
-      <div className="insights-row">
-        <ErrorBoundary label="AI insights" resetKey={statsData}>
-          <InsightsPanel portfolios={statsData} />
-        </ErrorBoundary>
-      </div>
+      {/* Key takeaways, worded from the statistics */}
+      {results.length > 0 && (
+        <div className={isStale ? 'summary-row is-stale' : 'summary-row'}>
+          <ErrorBoundary label="Key takeaways" resetKey={statsData}>
+            <SummaryPanel portfolios={statsData} samePeriod={samePeriod} />
+          </ErrorBoundary>
+        </div>
+      )}
 
       {/* Modal for Custom/Edit Portfolio */}
       {(showModal || editingPortfolio) && (
@@ -1095,15 +1099,12 @@ export default function PortfolioPlayground({
 
       <footer className="copyright site-footer">
         <p>
-          Educational tool, not financial advice. Past performance does not guarantee future results.
+          Educational tool, not financial advice. Results are hypothetical backtests, not actual
+          trading, and past performance does not guarantee future results.
           Prices from Yahoo Finance (adjusted closes, dividends reinvested)
           {dataAsOf && <>; market data as of <time dateTime={dataAsOf}>{formatLongDate(dataAsOf)}</time></>}.
         </p>
-        <p>
-          © 2026 <a href={AUTHOR.url} rel="author">{AUTHOR.name}</a>
-          {' · '}<a href={ABOUT_URL}>About</a>
-          {' · '}<a href={SOURCE_URL}>Source code</a>
-        </p>
+        <FooterLinks />
       </footer>
     </main>
   );

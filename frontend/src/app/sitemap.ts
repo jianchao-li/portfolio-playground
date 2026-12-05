@@ -15,5 +15,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'daily' as const,
       priority: 0.8,
     })),
+    ...['/terms', '/privacy'].map((path) => ({
+      url: `${SITE_URL}${path}`,
+      changeFrequency: 'yearly' as const,
+      priority: 0.2,
+    })),
   ];
 }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LANDING_PAGES, landingPath, relatedLandings } from '../src/lib/landingPages.ts';
 import { PRESET_PORTFOLIOS } from '../src/lib/presets.ts';
-import { summarizeComparison } from '../src/lib/summary.ts';
+import { keyTakeaways, summarizeComparison } from '../src/lib/summary.ts';
 import { MAX_NAME_LENGTH } from '../src/lib/urlState.ts';
 
 test('landing paths are unique, lowercase slugs', () => {
@@ -78,4 +78,52 @@ test('summary handles short ranges, losses and missing Sharpe', () => {
   assert.match(text, /^From March 2026 to September 2026, Gold returned 5\.0%, compared with −20\.0% for Bitcoin\./);
   assert.doesNotMatch(text, /Sharpe/);
   assert.equal(summarizeComparison([stats('Solo', 1, 0.1, -0.2, 1)], '2020-01-01', '2021-01-01'), null);
+});
+
+const full = (name, { total, annual, vol, sharpe, dd }) => ({
+  name, total_return: total, annualized_return: annual, volatility: vol,
+  sharpe_ratio: sharpe, sortino_ratio: null, max_drawdown: dd,
+});
+const lines = (points) => points.map((p) => (p.label ? `${p.label}: ${p.text}` : p.text));
+
+test('takeaways name the leaders and the return/drawdown trade-off', () => {
+  const points = keyTakeaways([
+    full('NASDAQ 100', { total: 6, annual: 0.19, vol: 0.22, sharpe: 0.9, dd: -0.35 }),
+    full('Gold', { total: 1.5, annual: 0.08, vol: 0.14, sharpe: 0.4, dd: -0.12 }),
+    full('S&P 500', { total: 3.5, annual: 0.14, vol: 0.17, sharpe: 0.8, dd: -0.34 }),
+  ]);
+  assert.deepEqual(lines(points), [
+    'Highest return: NASDAQ 100, 19.0% a year',
+    'Best risk-adjusted return: NASDAQ 100, with a Sharpe ratio of 0.90',
+    'Lowest volatility: Gold, 14.0%',
+    'Smallest drawdown: Gold, falling 12.0% at worst, against 35.0% for NASDAQ 100',
+    'The highest return came with a deeper fall: NASDAQ 100 dropped 35.0% at its worst, against 12.0% for Gold.',
+  ]);
+});
+
+test('takeaways: one portfolio leading everything, ties, and missing values', () => {
+  const sweep = lines(keyTakeaways([
+    full('A', { total: 1, annual: 0.1, vol: 0.1, sharpe: 1, dd: -0.1 }),
+    full('B', { total: 0.5, annual: 0.05, vol: 0.2, sharpe: 0.2, dd: -0.3 }),
+  ]));
+  assert.equal(sweep.at(-1), 'A led on return, risk-adjusted return and drawdown over this period.');
+
+  // Short range: total returns, no Sharpe/volatility bullets; equal values share (or skip) the lead
+  const short = lines(keyTakeaways([
+    full('X', { total: 0.05, annual: null, vol: null, sharpe: null, dd: -0.1 }),
+    full('Y', { total: 0.05, annual: null, vol: null, sharpe: null, dd: -0.2 }),
+    full('Z', { total: -0.2, annual: null, vol: null, sharpe: null, dd: -0.2 }),
+  ]));
+  assert.deepEqual(short, [
+    'Highest return: X and Y, 5.0% in total',
+    'Smallest drawdown: X, falling 10.0% at worst, against 20.0% for Y and Z',
+  ]);
+});
+
+test('takeaways for a single portfolio read its statistics in words', () => {
+  assert.deepEqual(lines(keyTakeaways([full('S&P 500', { total: 0.45, annual: 0.131, vol: 0.152, sharpe: 0.71, dd: -0.245 })])), [
+    'S&P 500 returned 13.1% a year (45% in total), with 15.2% volatility.',
+    'At its worst it was 24.5% below its previous peak, and its Sharpe ratio was 0.71.',
+  ]);
+  assert.deepEqual(keyTakeaways([]), []);
 });

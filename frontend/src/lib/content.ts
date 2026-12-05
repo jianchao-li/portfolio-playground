@@ -15,10 +15,20 @@ export const METRIC_DEFINITIONS: Record<string, string> = {
   'Max Drawdown': 'The largest peak-to-trough decline during the period. It shows the worst-case loss an investor could have experienced.',
 };
 
+/**
+ * What every backtested figure on the site is (and isn't). Shown in the
+ * disclaimer, the Terms of Use and next to the results.
+ */
+export const HYPOTHETICAL_NOTICE =
+  'Results are hypothetical: they are backtests calculated after the fact from historical prices, ' +
+  'not the returns of any real account or trade, and they leave out taxes and trading costs. ' +
+  'Past performance does not guarantee future results.';
+
 export const DISCLAIMER =
-  'For informational and educational purposes only — not financial advice. The author is not a ' +
-  'financial advisor, and use of this tool does not create an advisory relationship. Data may be ' +
-  'inaccurate, delayed, or incomplete. The author assumes no liability for any losses or damages ' +
+  'For informational and educational purposes only — not financial advice. ' +
+  `${HYPOTHETICAL_NOTICE} ` +
+  'The author is not a financial advisor, and use of this tool does not create an advisory ' +
+  'relationship. Data may be inaccurate, delayed, or incomplete. The author assumes no liability for any losses or damages ' +
   'arising from reliance on information provided. Consult a qualified financial professional before ' +
   'making investment decisions.';
 
@@ -46,7 +56,7 @@ export const METHODOLOGY: { heading: string; text: string }[] = [
   },
   {
     heading: 'Limitations',
-    text: 'Backtests describe the past, not the future. They ignore taxes, trading costs and bid-ask spreads, and a fund’s history only goes back to its launch. Use them to understand risk and return trade-offs, not to predict results.',
+    text: 'Backtests describe the past, not the future. The results are hypothetical: no real money was invested, and the portfolios are chosen with hindsight. They ignore taxes, trading costs and bid-ask spreads, and a fund’s history only goes back to its launch. Use them to understand risk and return trade-offs, not to predict results.',
   },
 ];
 
@@ -54,7 +64,7 @@ export const METHODOLOGY: { heading: string; text: string }[] = [
 export const FAQ: { question: string; answer: string }[] = [
   {
     question: 'Is Portfolio Playground free?',
-    answer: 'Yes. It is free to use, needs no account, and is open source on GitHub.',
+    answer: 'Yes. It is free to use, needs no account, and its source code is public on GitHub.',
   },
   {
     question: 'Where does the data come from?',
