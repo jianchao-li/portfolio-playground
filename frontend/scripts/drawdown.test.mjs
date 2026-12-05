@@ -2,7 +2,10 @@
 // Usage: node --no-warnings --test scripts/drawdown.test.mjs   (Node >= 22.18 / 23.6)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawdownSeries, maxDrawdown } from '../src/lib/drawdown.ts';
+import { drawdownSeries } from '../src/lib/drawdown.ts';
+
+/** Deepest drawdown (most negative value), or 0 for an empty or rising series. */
+const maxDrawdown = (values) => drawdownSeries(values).reduce((worst, d) => (d < worst ? d : worst), 0);
 
 const close = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-12);
 

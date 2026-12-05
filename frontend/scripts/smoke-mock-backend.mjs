@@ -158,8 +158,6 @@ async function handle(req, res) {
       case 'GET /health':
       case 'GET /':
         return send(200, { status: 'ok' });
-      case 'GET /api/portfolio/currencies':
-        return send(200, [...CURRENCIES].map((code) => ({ code, name: code, flag: '' })));
       case 'GET /api/portfolio/symbols/search': {
         const q = (url.searchParams.get('q') ?? '').trim().toUpperCase();
         return send(200, q ? Object.entries(SYMBOLS)
