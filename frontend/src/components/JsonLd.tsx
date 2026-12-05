@@ -92,6 +92,26 @@ export const landingGraph = (page: LandingPage) => {
   ]);
 };
 
+export const methodologyGraph = (dateModified: string) => {
+  const url = `${SITE_URL}/methodology`;
+  return graph([
+    website,
+    person,
+    app,
+    {
+      '@type': 'TechArticle',
+      '@id': url,
+      url,
+      headline: `${SITE_NAME} methodology`,
+      description: 'Data sources, price adjustments, rebalancing, currency conversion, formulas for every statistic, and known limitations of the backtests.',
+      dateModified,
+      isPartOf: { '@id': WEBSITE_ID },
+      about: { '@id': APP_ID },
+      author: { '@id': PERSON_ID },
+    },
+  ]);
+};
+
 export const aboutGraph = () => {
   const url = `${SITE_URL}/about`;
   return graph([

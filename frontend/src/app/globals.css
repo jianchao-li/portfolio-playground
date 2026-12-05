@@ -121,34 +121,6 @@ a.brand:hover {
   min-width: 0;
 }
 
-/* Disclaimer Text Link & Tooltip */
-.disclaimer-wrapper {
-  position: relative;
-  display: inline-block;
-}
-
-.disclaimer-wrapper::before {
-  content: "\00b7";
-  color: var(--fg-secondary);
-  margin: 0 0.4rem;
-  opacity: 0.6;
-  display: inline-block;
-}
-
-.disclaimer-link {
-  background: none;
-  border: none;
-  color: var(--accent);
-  cursor: pointer;
-  font-size: inherit;
-  padding: 0;
-  font-family: inherit;
-  vertical-align: baseline;
-  line-height: inherit;
-  text-decoration: none;
-  text-underline-offset: 2px;
-}
-
 .header-link {
   color: var(--accent);
   text-decoration: none;
@@ -167,45 +139,6 @@ a.brand:hover {
   opacity: 0.6;
   text-decoration: none;
   display: inline-block;
-}
-
-.disclaimer-link:hover {
-  text-decoration: underline;
-}
-
-.disclaimer-tooltip {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
-  width: 480px;
-  max-width: 90vw;
-}
-
-.disclaimer-tooltip-content {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-hover);
-  padding: 1rem 1.25rem;
-  text-align: left;
-}
-
-.disclaimer-tooltip-content strong {
-  display: block;
-  color: var(--fg);
-  font-size: 0.85rem;
-  margin-bottom: 0.35rem;
-}
-
-.disclaimer-tooltip-content span {
-  display: block;
-  color: var(--fg-secondary);
-  font-size: 0.8rem;
-  font-weight: 400;
-  line-height: 1.6;
-  margin: 0;
 }
 
 /* Portfolio Chips */
@@ -350,11 +283,6 @@ a.brand:hover {
     min-width: 0;
     padding: 0.65rem 0.5rem;
     font-size: 0.9rem;
-  }
-
-  .disclaimer-tooltip {
-    left: 0;
-    transform: none;
   }
 }
 
@@ -724,6 +652,11 @@ a.brand:hover {
   font-size: 0.75rem;
   line-height: 1.5;
   color: var(--fg-secondary);
+}
+
+.stats-footnote a {
+  color: var(--accent);
+  text-underline-offset: 2px;
 }
 
 @media (max-width: 1400px) {
@@ -1666,8 +1599,7 @@ input[type="date"]:focus {
   opacity: 1;
 }
 
-.info-tooltip-content,
-.disclaimer-tooltip-content {
+.info-tooltip-content {
   display: block;
 }
 
@@ -2240,23 +2172,6 @@ input[type="date"]:focus {
   font-size: 0.9rem;
 }
 
-.guide-glossary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 1rem 1.5rem;
-  margin: 0;
-}
-
-.guide-glossary dt {
-  font-weight: 600;
-}
-
-.guide-glossary dd {
-  margin: 0.2rem 0 0;
-  color: var(--fg-secondary);
-  font-size: 0.9rem;
-}
-
 .guide-faq details {
   border-top: 1px solid var(--border);
   padding: 0.6rem 0;
@@ -2355,6 +2270,85 @@ input[type="date"]:focus {
 
 .legal-card h2 {
   margin-top: 1.5rem;
+}
+
+/* Methodology page */
+.method-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+}
+
+.method-toc a {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+.method-toc a:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.legal-card h2[id] {
+  scroll-margin-top: 1rem;
+}
+
+.formula {
+  margin: 0.5rem 0 0.9rem;
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-solid);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-family: 'Cambria Math', 'STIX Two Math', Cambria, Georgia, serif;
+  font-size: 1.02rem;
+  color: var(--fg);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.guide-card .formula {
+  color: var(--fg);
+}
+
+.legal-card var {
+  font-style: italic;
+  font-family: 'Cambria Math', 'STIX Two Math', Cambria, Georgia, serif;
+}
+
+@media (max-width: 600px) {
+  .formula {
+    font-size: 0.92rem;
+    padding: 0.5rem 0.7rem;
+  }
+}
+
+.method-stats {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.method-stat p {
+  margin-bottom: 0.4rem;
+}
+
+.method-limits {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--fg-secondary);
+  line-height: 1.6;
+}
+
+.method-limits li + li {
+  margin-top: 0.6rem;
+}
+
+.method-limits strong {
+  color: var(--fg);
 }
 
 @media (max-width: 600px) {

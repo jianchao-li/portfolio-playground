@@ -1,10 +1,10 @@
 import LandingLinks from './LandingLinks';
-import { FAQ, METHODOLOGY, METRIC_DEFINITIONS } from '@/lib/content';
+import { FAQ } from '@/lib/content';
 
 /**
- * Server-rendered explanation of the tool: how it works, what the statistics
- * mean, and common questions. Visible text for visitors and crawlers alike
- * (the FAQPage structured data mirrors the FAQ here).
+ * Server-rendered explanation of the tool: a short "how it works" pointing to
+ * the full methodology page, and common questions. Visible text for visitors
+ * and crawlers alike (the FAQPage structured data mirrors the FAQ here).
  */
 export default function SiteGuide() {
   return (
@@ -18,26 +18,12 @@ export default function SiteGuide() {
           weight, and see how a portfolio would have grown, how bumpy the ride was, and how far it
           fell in the worst stretches, side by side with the alternatives.
         </p>
-        <div className="guide-grid">
-          {METHODOLOGY.map(({ heading, text }) => (
-            <div key={heading}>
-              <h3>{heading}</h3>
-              <p>{text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="guide-card" aria-labelledby="glossary">
-        <h2 id="glossary">Portfolio statistics explained</h2>
-        <dl className="guide-glossary">
-          {Object.entries(METRIC_DEFINITIONS).map(([term, definition]) => (
-            <div key={term}>
-              <dt>{term}</dt>
-              <dd>{definition}</dd>
-            </div>
-          ))}
-        </dl>
+        <p>
+          Prices are daily adjusted closes from Yahoo Finance with dividends reinvested, every
+          portfolio starts at 100, and the statistics are annualized over calendar time. The{' '}
+          <a href="/methodology">methodology</a> sets out the data, the exact formulas for every
+          statistic, and the known limitations of backtests like these.
+        </p>
       </section>
 
       <section className="guide-card" aria-labelledby="faq">

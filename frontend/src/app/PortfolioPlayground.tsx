@@ -6,7 +6,6 @@ import CurrencySelector from '@/components/CurrencySelector';
 import SummaryPanel from '@/components/SummaryPanel';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import AddMenu from '@/components/AddMenu';
-import InfoTip from '@/components/InfoTip';
 import ShareButton from '@/components/ShareButton';
 import CsvButton from '@/components/CsvButton';
 import { ChartSkeleton, TableSkeleton } from '@/components/LoadingSkeletons';
@@ -17,8 +16,8 @@ import {
   PortfolioInput, PortfolioResult, fetchComparison, toResult, todayISO,
 } from '@/lib/portfolios';
 import { getPortfolioColor } from '@/lib/colors';
-import { DISCLAIMER } from '@/lib/content';
 import FooterLinks from '@/components/FooterLinks';
+import { SITE_LINKS } from '@/lib/site';
 import { formatPercent } from '@/lib/formatting';
 import { URL_STATE_VERSION, UrlStateConfig, alignParam, parseUrlState, serializeUrlState } from '@/lib/urlState';
 import type { ExportInput } from '@/lib/csv';
@@ -748,20 +747,9 @@ export default function PortfolioPlayground({
               : <p className="brand">Portfolio Playground</p>}
             <div className="header-subtitle">
               <h1 className="header-tagline">{title}</h1>
-              <a className="header-link header-link-about" href="/about">About</a>
-              <a className="header-link header-link-source" href="https://github.com/jianchao-li/portfolio-playground" target="_blank" rel="noopener noreferrer">Source Code</a>
-              <InfoTip
-                label="Disclaimer"
-                trigger="Disclaimer"
-                triggerClassName="disclaimer-link"
-                wrapperClassName="disclaimer-wrapper"
-                tooltipClassName="disclaimer-tooltip"
-              >
-                <span className="disclaimer-tooltip-content">
-                  <strong>Disclaimer</strong>
-                  <span>{DISCLAIMER}</span>
-                </span>
-              </InfoTip>
+              {SITE_LINKS.map(({ key, label, href }) => (
+                <a key={key} className={`header-link header-link-${key}`} href={href}>{label}</a>
+              ))}
             </div>
           </div>
           <div className="top-card-controls">

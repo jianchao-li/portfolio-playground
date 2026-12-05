@@ -54,8 +54,8 @@ export default function AboutPage() {
         dividends are reinvested. Results can be converted into 40 currencies with daily exchange
         rates, and Sharpe and Sortino ratios use the 13-week US Treasury bill yield as the
         risk-free rate. The full method, including rebalancing and how returns are annualized,
-        is set out in <a href="/#how-it-works">how the backtest works</a>, and every statistic
-        is defined in <a href="/#glossary">portfolio statistics explained</a>.
+        is set out in the <a href="/methodology">methodology</a>, with the exact formula for
+        every statistic and the known limitations.
       </p>
       <p>{HYPOTHETICAL_NOTICE}</p>
       <p>
