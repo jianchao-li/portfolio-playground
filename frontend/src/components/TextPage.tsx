@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import FooterLinks from './FooterLinks';
 import { OPEN_GRAPH_DEFAULTS, SITE_NAME, TWITTER_DEFAULTS } from '@/lib/site';
 
-/** Metadata for a plain text page (Terms, Privacy) at `path`. */
-export function legalMetadata(title: string, description: string, path: string): Metadata {
+/** Metadata for a plain text page (About, Terms, Privacy) at `path`. */
+export function textPageMetadata(title: string, description: string, path: string): Metadata {
   return {
     title,
     description,
@@ -18,13 +18,13 @@ const longDate = (iso: string) =>
     month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
   });
 
-/** Layout for policy pages: brand link home, title, last-updated date, sections. */
-export default function LegalPage({
+/** Layout for text pages: brand link home, title, optional last-updated date, sections. */
+export default function TextPage({
   title, updated, children,
 }: {
   title: string;
-  /** ISO date the text last changed. */
-  updated: string;
+  /** ISO date the text last changed (shown for policies). */
+  updated?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -32,9 +32,11 @@ export default function LegalPage({
       <a className="brand" href="/">{SITE_NAME}</a>
       <article className="guide-card legal-card">
         <h1>{title}</h1>
-        <p className="legal-updated">
-          Last updated <time dateTime={updated}>{longDate(updated)}</time>
-        </p>
+        {updated && (
+          <p className="legal-updated">
+            Last updated <time dateTime={updated}>{longDate(updated)}</time>
+          </p>
+        )}
         {children}
       </article>
       <footer className="copyright site-footer">

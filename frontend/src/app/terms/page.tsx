@@ -1,8 +1,8 @@
-import LegalPage, { legalMetadata } from '@/components/LegalPage';
+import TextPage, { textPageMetadata } from '@/components/TextPage';
 import { HYPOTHETICAL_NOTICE } from '@/lib/content';
 import { AUTHOR, SITE_NAME, SOURCE_URL } from '@/lib/site';
 
-export const metadata = legalMetadata(
+export const metadata = textPageMetadata(
   'Terms of Use',
   `The terms for using ${SITE_NAME}, a free educational portfolio backtesting tool: no investment advice, hypothetical results, third-party data and acceptable use.`,
   '/terms',
@@ -10,7 +10,7 @@ export const metadata = legalMetadata(
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Use" updated="2026-12-05">
+    <TextPage title="Terms of Use" updated="2026-12-05">
       <p className="guide-lead">
         {SITE_NAME} is a free tool for learning how portfolios of funds, stocks and other assets
         would have performed in the past. By using it you agree to these terms. If you do not
@@ -98,6 +98,6 @@ export default function TermsPage() {
         <a href={AUTHOR.url}>{new URL(AUTHOR.url).host}</a>. See also the{' '}
         <a href="/privacy">Privacy Policy</a>.
       </p>
-    </LegalPage>
+    </TextPage>
   );
 }

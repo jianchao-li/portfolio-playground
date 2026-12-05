@@ -2344,6 +2344,10 @@ input[type="date"]:focus {
   letter-spacing: -0.01em;
 }
 
+.legal-card h1 + .guide-lead {
+  margin-top: 0.75rem;
+}
+
 .legal-card .legal-updated {
   font-size: 0.85rem;
   margin-bottom: 1.25rem;

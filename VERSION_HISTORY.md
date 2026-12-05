@@ -3,6 +3,7 @@
 ## 2026-12-05
 
 ### Trust
+- **About Page**: New `/about` page saying who builds the site, that it is free and independent (no ads or affiliate links), how the numbers are calculated, and how to report errors (GitHub issues) or follow changes (this file). The header and footer About links now open it instead of leaving the site; it has AboutPage structured data, and the Person data now lists GitHub, LinkedIn and X
 - **Terms of Use and Privacy Policy**: New `/terms` and `/privacy` pages (in the sitemap, linked from every footer) covering no investment advice, hypothetical results, third-party data, acceptable use, and exactly what the server and hosting logs record
 - **Hypothetical-Results Disclosure**: The disclaimer, footer, methodology and terms now say plainly that results are backtests calculated after the fact, not real trading, and leave out taxes and trading costs
 - **Key Takeaways Replace the AI Panel**: The in-browser LLM analysis (a ~900MB opt-in download that could misstate numbers) is replaced by a summary worded from the statistics themselves: highest return, best Sharpe, lowest volatility, smallest drawdown and the return/drawdown trade-off. It always matches the table, renders on the server, and drops the `@mlc-ai/web-llm` dependency
