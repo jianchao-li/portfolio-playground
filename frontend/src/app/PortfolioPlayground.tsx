@@ -24,6 +24,7 @@ import { URL_STATE_VERSION, UrlStateConfig, alignParam, parseUrlState, serialize
 import type { ExportInput } from '@/lib/csv';
 import { useWakeBackend } from '@/hooks/useWakeBackend';
 import { usePresetPrefetch } from '@/hooks/usePresetPrefetch';
+import { useDelayedFlag } from '@/hooks/useDelayedFlag';
 
 // Lazy load heavy chart components. The chart is still server-rendered; its
 // chunk (with recharts) only has to arrive before it becomes interactive.
@@ -136,6 +137,10 @@ const REBALANCE_OPTIONS: { value: Rebalance; label: string }[] = [
 /** Portfolios start on different dates: their first shown dates differ. */
 const shownStartsDiffer = (list: PortfolioResult[]) =>
   new Set(list.map((r) => r.performance.dates[0])).size > 1;
+
+// After this long, a load is shown as the backend waking up
+const SLOW_LOAD_MS = 4000;
+const SLOW_LOAD_MESSAGE = 'Waking up the server (free hosting). This can take up to a minute…';
 
 /** Methodology notes for the CSV export (kept in step with the table footnote). */
 const EXPORT_NOTES = [
@@ -296,11 +301,13 @@ export default function PortfolioPlayground({
   /**
    * Analyze one portfolio and add it to the results. `originalName` is the
    * name of the portfolio being edited, so a rename replaces it in place.
-   * `prefetched` is a response already loaded for the current query (preset
-   * prefetch), used instead of calling /analyze.
+   * `prefetched` is the preset prefetch's response for the current query, or a
+   * promise of it while its batch is still in flight; when it resolves to
+   * null, /analyze is called instead.
    */
   const handleAnalyze = async (
-    rawName: string, assets: Asset[], originalName?: string, prefetched?: AnalysisResponse
+    rawName: string, assets: Asset[], originalName?: string,
+    prefetched?: AnalysisResponse | Promise<AnalysisResponse | null>
   ) => {
     const name = rawName.trim();
     if (!name) {
@@ -325,7 +332,11 @@ export default function PortfolioPlayground({
     setError(null);
 
     try {
-      const response = prefetched ?? await analyzePortfolio(
+      // A batch prefetch still in flight already asked the backend for this
+      // preset: wait for it rather than send the same work again
+      const ready = prefetched ? await prefetched : null;
+      if (controller.signal.aborted) return;
+      const response = ready ?? await analyzePortfolio(
         { name, assets },
         requestStart,
         requestEnd,
@@ -393,8 +404,10 @@ export default function PortfolioPlayground({
     if (results.some((r) => r.name === preset.name)) {
       return;
     }
-    const prefetched = presetPrefetch.get(preset, { startDate, endDate, currency, align, rebalance });
-    await handleAnalyze(preset.name, preset.assets, undefined, prefetched ?? undefined);
+    const query = { startDate, endDate, currency, align, rebalance };
+    // Instant when prefetched; joins the batch if it is still in flight
+    const prefetched = presetPrefetch.get(preset, query) ?? presetPrefetch.wait(preset, query);
+    await handleAnalyze(preset.name, preset.assets, undefined, prefetched);
   };
 
   const removePortfolio = (name: string) => {
@@ -712,6 +725,9 @@ export default function PortfolioPlayground({
     }
   };
   const firstLoad = loading && results.length === 0;
+  // Warm requests take well under a second; a load this long is almost always
+  // the free-tier backend waking up (~45 s), so say so instead of looking stuck
+  const slowLoad = useDelayedFlag(loading, SLOW_LOAD_MS);
   // Latest market data shown (for the footer's "as of" note)
   const dataAsOf = results.reduce<string | null>((max, r) => (max && max > r.dataEnd ? max : r.dataEnd), null);
   const showEmpty = !loading && results.length === 0;
@@ -980,8 +996,9 @@ export default function PortfolioPlayground({
       ) : (
       <div className={isStale ? 'results-row is-stale' : 'results-row'} aria-busy={loading}>
         {loading && <div className="results-progress" aria-hidden="true" />}
+        {slowLoad && <p className="results-slow-note" aria-hidden="true">{SLOW_LOAD_MESSAGE}</p>}
         <p className="sr-only" role="status" aria-live="polite">
-          {loading && !firstLoad ? 'Updating results…' : ''}
+          {slowLoad ? SLOW_LOAD_MESSAGE : loading && !firstLoad ? 'Updating results…' : ''}
         </p>
         <div className="results-card results-card-chart">
           {firstLoad ? (

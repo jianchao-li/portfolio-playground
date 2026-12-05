@@ -636,6 +636,25 @@ a.brand:hover {
   animation: progress-slide 1.2s ease-in-out infinite;
 }
 
+/* Shown over the results when a load takes long (backend cold start) */
+.results-slow-note {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-hover);
+  color: var(--fg-secondary);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
 @keyframes progress-slide {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(340%); }

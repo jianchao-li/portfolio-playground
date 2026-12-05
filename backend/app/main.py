@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,11 +10,22 @@ from slowapi.middleware import SlowAPIMiddleware
 
 from app.limiter import limiter
 from app.routers import portfolio
+from app.services import warmup
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Load the preset symbols in the background so the first clicks after a
+    # cold start are served from cache (doesn't delay startup)
+    warmup.start_in_background()
+    yield
+
 
 app = FastAPI(
     title="Portfolio Playground API",
     description="Analyze and compare investment portfolios",
-    version="0.1.0"
+    version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.state.limiter = limiter

@@ -17,6 +17,12 @@ Freshness:
 - As a safety net, full histories older than HISTORY_TTL_SECONDS are
   downloaded again on next use.
 - At most MAX_SYMBOLS symbols are kept (least recently used are evicted).
+
+Concurrency: downloads are single-flight per symbol. A request that needs a
+symbol another request is already downloading waits for that download (then
+re-checks the cache) instead of downloading it again. This matters right
+after a cold start, when the startup warm-up, the frontend's background
+prefetch and the visitor's own click all ask for the same symbols at once.
 """
 import logging
 import threading
@@ -36,6 +42,8 @@ HISTORY_TTL_SECONDS = 6 * 60 * 60
 MAX_SYMBOLS = 64  # ~10k rows max per symbol: a few MB in total
 TAIL_OVERLAP_DAYS = 14  # calendar days of cached history re-downloaded to detect re-adjustments
 REFETCH_TOLERANCE = 1e-6  # relative
+# Longest a request waits on another request's download before giving up on it
+INFLIGHT_WAIT_SECONDS = 60
 
 # Indirection so tests can control the clock and "today"
 _now = time.time
@@ -54,11 +62,14 @@ class _Entry:
 
 _entries: LRUCache = LRUCache(maxsize=MAX_SYMBOLS)
 _lock = threading.Lock()
+# Symbol -> Event set when the download currently fetching it finishes (guarded by _lock)
+_inflight: dict[str, threading.Event] = {}
 
 
 def clear() -> None:
     with _lock:
         _entries.clear()
+        _inflight.clear()
 
 
 def _close_columns(data: pd.DataFrame, tickers: list[str]) -> dict[str, pd.Series]:
@@ -135,6 +146,68 @@ def _refresh_tails(entries: dict[str, _Entry], end: date) -> list[str]:
     return changed
 
 
+def _plan(t: str, first_needed: date, end_date: date, live: bool, now: float):
+    """('full' | 'tail' | None, entry) for symbol `t`. Caller holds _lock."""
+    e = _entries.get(t)
+    if e is None or e.start > first_needed or now - e.fetched_at > HISTORY_TTL_SECONDS:
+        return "full", e
+    if end_date > e.end or (live and now - e.checked_at > LIVE_TTL_SECONDS):
+        return "tail", e
+    return None, e
+
+
+def _ensure_cached(tickers: list[str], first_needed: date, end_date: date) -> None:
+    """Download whatever `tickers` need for the range, single-flight per symbol.
+
+    Symbols nobody is fetching are claimed and downloaded here (one batched
+    request each for tail refreshes and full histories, as before). Symbols
+    another request is fetching are waited on, then re-checked; this request
+    downloads a symbol itself at most once (e.g. when the other download
+    failed or found no data), so unknown tickers can't loop.
+    """
+    today = _today()
+    live = end_date >= today
+    fetch_end = max(end_date, today)
+    attempted: set[str] = set()
+    while True:
+        now = _now()
+        full, tails, claimed, waits = [], {}, [], {}
+        with _lock:
+            for t in tickers:
+                if t in attempted:
+                    continue
+                kind, e = _plan(t, first_needed, end_date, live, now)
+                if kind is None:
+                    continue
+                if t in _inflight:
+                    waits[t] = _inflight[t]
+                    continue
+                _inflight[t] = threading.Event()
+                claimed.append(t)
+                if kind == "full":
+                    full.append(t)
+                else:
+                    tails[t] = e
+        if not claimed and not waits:
+            return
+        try:
+            if tails:
+                full += _refresh_tails(tails, fetch_end)
+            if full:
+                _store_full(full, min(HISTORY_START, first_needed), fetch_end)
+        finally:
+            # Release claims before waiting on others, so two requests can't
+            # wait on each other
+            attempted.update(claimed)
+            with _lock:
+                for t in claimed:
+                    _inflight.pop(t).set()
+        for t, event in waits.items():
+            if not event.wait(INFLIGHT_WAIT_SECONDS):
+                logging.warning("price cache: gave up waiting for %s download", t)
+                attempted.add(t)  # serve whatever is cached rather than wait again
+
+
 def get_closes(tickers: list[str], start_date: date, end_date: date) -> pd.DataFrame:
     """Raw closes for `tickers` over [start_date - buffer, end_date].
 
@@ -143,24 +216,8 @@ def get_closes(tickers: list[str], start_date: date, end_date: date) -> pd.DataF
     didn't trade. Tickers without any data are missing from the columns.
     """
     tickers = list(dict.fromkeys(tickers))
-    today, now = _today(), _now()
     first_needed = start_date - timedelta(days=DOWNLOAD_BUFFER_DAYS)
-    live = end_date >= today
-    fetch_end = max(end_date, today)
-
-    full, tails = [], {}
-    with _lock:
-        for t in tickers:
-            e = _entries.get(t)
-            if (e is None or e.start > first_needed or now - e.fetched_at > HISTORY_TTL_SECONDS):
-                full.append(t)
-            elif end_date > e.end or (live and now - e.checked_at > LIVE_TTL_SECONDS):
-                tails[t] = e
-
-    if tails:
-        full += _refresh_tails(tails, fetch_end)
-    if full:
-        _store_full(full, min(HISTORY_START, first_needed), fetch_end)
+    _ensure_cached(tickers, first_needed, end_date)
 
     lo, hi = pd.Timestamp(first_needed), pd.Timestamp(end_date)
     columns = {}

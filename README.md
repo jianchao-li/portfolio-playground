@@ -38,7 +38,7 @@ The API client (`lib/api.ts`) handles all backend communication with `fetch()`, 
 - `^IRX` ticker -- 3-month T-bill index for risk-free rate
 - Currency pairs (e.g., `EURUSD=X`) -- Real-time FX rates
 
-**Keep-Alive** -- A GitHub Actions cron job pings `GET /health` every 14 minutes to prevent Render free-tier cold starts.
+**Keep-Alive** -- An external uptime monitor should request `GET /health` every 5-10 minutes to prevent Render free-tier cold starts; a GitHub Actions cron job does the same as a backup. On startup the backend also loads the preset symbols into its cache in the background, so the first clicks after a cold start don't each download price histories.
 
 ## Getting Started
 
@@ -127,7 +127,7 @@ The smoke tests (`frontend/scripts/smoke.mjs`) cover the analyze-vs-refresh race
 
 The app is deployed using free tiers: frontend on **[Vercel](https://vercel.com)** and backend on **[Render](https://render.com)**. Free-tier limitations include:
 
-- **Render cold starts** -- The backend spins down after inactivity. A GitHub Actions cron job pings the backend every 14 minutes to keep it alive.
+- **Render cold starts** -- The backend spins down after 15 idle minutes, and the next request then waits ~45 s. Keep it awake with a free external monitor (e.g. [UptimeRobot](https://uptimerobot.com) or [cron-job.org](https://cron-job.org)) requesting `https://<backend>/health` every 5-10 minutes. The GitHub Actions keep-alive (`.github/workflows/keep-alive.yml`) is only a backup: GitHub runs scheduled workflows late and disables them after 60 days without repo activity (re-enable it under Actions if that happens).
 - **512 MB memory** -- Render free tier has limited RAM, which constrains cache sizes and concurrent requests.
 
 ## Disclaimers
