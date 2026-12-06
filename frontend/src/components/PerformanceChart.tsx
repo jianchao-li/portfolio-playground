@@ -17,6 +17,10 @@ import type { TooltipProps } from 'recharts';
 import { PerformanceData, CurrencyInfo, Rebalance } from '@/lib/api';
 import { getPortfolioColor } from '@/lib/colors';
 import { drawdownSeries } from '@/lib/drawdown';
+import {
+  availableWindows, defaultWindow, niceTicks, ROLLING_WINDOWS, rollingReturns, rollingSummary,
+  RollingSummary, RollingWindow,
+} from '@/lib/rolling';
 import { CHART_AXIS_STYLE } from '@/lib/theme';
 import InfoTip from './InfoTip';
 
@@ -245,6 +249,7 @@ interface ChartInfoTooltipProps {
   currency: string;
   currencyName: string;
   rebalance: Rebalance;
+  inflationAdjusted: boolean;
 }
 
 const REBALANCE_TEXT: Record<Exclude<Rebalance, 'none'>, string> = {
@@ -253,7 +258,7 @@ const REBALANCE_TEXT: Record<Exclude<Rebalance, 'none'>, string> = {
   annually: 'on the first trading day of each year',
 };
 
-function ChartInfoTooltip({ currency, currencyName, rebalance }: ChartInfoTooltipProps) {
+function ChartInfoTooltip({ currency, currencyName, rebalance, inflationAdjusted }: ChartInfoTooltipProps) {
   const isUSD = currency === 'USD';
   return (
     <InfoTip
@@ -274,6 +279,12 @@ function ChartInfoTooltip({ currency, currencyName, rebalance }: ChartInfoToolti
               <p>
                 Each portfolio starts with a $100 USD investment, converted to {currencyName} at the starting exchange rate. Dividends are reinvested.
                 The curve shows combined asset performance and currency movement over time.
+              </p>
+            )}
+            {inflationAdjusted && (
+              <p>
+                Values are after inflation: deflated by US consumer prices (CPI-U), so they are in
+                dollars of each portfolio’s first day.
               </p>
             )}
             <p>The dashed line marks the starting value.</p>
@@ -366,11 +377,123 @@ function DrawdownTooltip({ active, payload, label, colors }: DrawdownTooltipProp
 const formatDrawdown = (d: number) =>
   d === 0 ? '0.0%' : `−${Math.abs(d * 100).toFixed(1)}%`;
 
-type ChartView = 'growth' | 'drawdown';
+/** "+12.3%", "−4.0%", "0.0%" (never "−0.0%"). */
+const formatSignedReturn = (v: number, digits = 1) => {
+  const text = Math.abs(v * 100).toFixed(digits);
+  return Number(text) === 0 ? `${text}%` : `${v > 0 ? '+' : '−'}${text}%`;
+};
+
+const formatLongDate = (iso: string) => {
+  const d = new Date(toTime(iso));
+  return `${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+};
+
+interface RollingTooltipProps extends TooltipProps<number, string> {
+  colors: Record<string, string>;
+  years: number;
+}
+
+/** Window return at the hovered window end, highest first (as in Growth). */
+function RollingTooltip({ active, payload, label, colors, years }: RollingTooltipProps) {
+  if (!active || !payload?.length || typeof label !== 'number') return null;
+  const items = payload
+    .filter((p) => typeof p.value === 'number' && p.name != null)
+    .map((p) => ({ name: String(p.name), value: p.value as number }))
+    .sort((a, b) => b.value - a.value);
+  const d = new Date(label);
+  return (
+    <div className="chart-tooltip">
+      <div className="chart-tooltip-date">
+        {`${years}-year window to ${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`}
+        {years > 1 && ' · a year'}
+      </div>
+      <table>
+        <tbody>
+          {items.map(({ name, value }) => (
+            <tr key={name}>
+              <td>
+                <span className="chart-tooltip-swatch" style={{ background: colors[name] }} aria-hidden="true" />
+                {name}
+              </td>
+              <td className="chart-tooltip-value">{formatSignedReturn(value)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const signClass = (v: number) => (v >= 0 ? 'positive' : 'negative');
+
+/** Best, worst and median window per portfolio (also the Rolling view's legend). */
+function RollingSummaryTable({ names, colors, summaries, years }: {
+  names: string[];
+  colors: Record<string, string>;
+  summaries: (RollingSummary | null)[];
+  years: number;
+}) {
+  return (
+    <div className="rolling-summary-scroll">
+      <table className="rolling-summary" data-testid="rolling-summary">
+        <caption className="sr-only">{`${years}-year rolling returns`}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Portfolio</th>
+            <th scope="col">Best</th>
+            <th scope="col">Worst</th>
+            <th scope="col">Median</th>
+            <th scope="col">Windows with a gain</th>
+          </tr>
+        </thead>
+        <tbody>
+          {names.map((name, i) => {
+            const s = summaries[i];
+            return (
+              <tr key={name}>
+                <th scope="row">
+                  <span className="rolling-summary-name">
+                    <span className="chart-legend-swatch" style={{ background: colors[name] }} aria-hidden="true" />
+                    <span>{name}</span>
+                  </span>
+                </th>
+                {s ? (
+                  <>
+                    <td className={signClass(s.best.value)}>
+                      {formatSignedReturn(s.best.value, 2)}
+                      <span className="rolling-summary-date">to {formatLongDate(s.best.date)}</span>
+                    </td>
+                    <td className={signClass(s.worst.value)}>
+                      {formatSignedReturn(s.worst.value, 2)}
+                      <span className="rolling-summary-date">to {formatLongDate(s.worst.date)}</span>
+                    </td>
+                    <td className={signClass(s.median)}>{formatSignedReturn(s.median, 2)}</td>
+                    <td>
+                      {`${Math.round(s.positiveShare * 100)}%`}
+                      <span className="rolling-summary-date">{`of ${s.count.toLocaleString('en-US')}`}</span>
+                    </td>
+                  </>
+                ) : (
+                  <td colSpan={4} className="rolling-summary-none">{`No full ${years}-year window in its data`}</td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+type ChartView = 'growth' | 'drawdown' | 'rolling';
 const CHART_VIEWS: { view: ChartView; label: string }[] = [
   { view: 'growth', label: 'Growth' },
   { view: 'drawdown', label: 'Drawdown' },
+  { view: 'rolling', label: 'Rolling' },
 ];
+
+/** Y-axis width of the Rolling view (short percent labels). */
+const ROLLING_Y_AXIS_WIDTH = 52;
 
 // ---------------------------------------------------------------------------
 // Chart
@@ -385,10 +508,13 @@ interface PerformanceChartProps {
   headerAction?: ReactNode;
   /** Rebalancing the shown data was computed with (for the "How this chart works" note). */
   rebalance?: Rebalance;
+  /** The shown values are after US inflation (for the "How this chart works" note). */
+  inflationAdjusted?: boolean;
 }
 
 export default function PerformanceChart({
   data, currency = 'USD', currencies = [], highlightedIndex, headerAction, rebalance = 'none',
+  inflationAdjusted = false,
 }: PerformanceChartProps) {
   const currencyName = currencies.find((c) => c.code === currency)?.name || 'US Dollar';
 
@@ -398,12 +524,48 @@ export default function PerformanceChart({
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
 
-  // Growth (the server-rendered default) or Drawdown, computed on demand
-  // from the same series: no extra request
+  // Growth (the server-rendered default), Drawdown or Rolling, computed on
+  // demand from the same series: no extra request
   const [view, setView] = useState<ChartView>('growth');
+  // Rolling window picked by the user (null: the default for the data)
+  const [rollingPick, setRollingPick] = useState<RollingWindow | null>(null);
 
   const names = useMemo(() => data.map((d) => d.name), [data]);
   const rows = useMemo(() => buildRows(data), [data]);
+
+  // Windows the data covers; a pick the new data no longer covers falls back to the default
+  const windows = useMemo(() => availableWindows(data.map((d) => d.performance)), [data]);
+  const years = rollingPick != null && windows.includes(rollingPick) ? rollingPick : defaultWindow(windows);
+  // Rolling with no window to show (the range got shorter) shows Growth
+  const shownView: ChartView = view === 'rolling' && years == null ? 'growth' : view;
+
+  const rolling = useMemo(() => {
+    if (shownView !== 'rolling' || years == null) return null;
+    const points = data.map((d) => rollingReturns(d.performance.dates, d.performance.values, years));
+    let min = 0;
+    let max = 0;
+    for (const series of points) {
+      for (const p of series) {
+        if (p.value < min) min = p.value;
+        if (p.value > max) max = p.value;
+      }
+    }
+    const ticks = niceTicks(min, max);
+    // A decimal only for half-percent steps (2.5%, 0.5%...)
+    const step = (ticks[1] - ticks[0]) * 100;
+    const digits = Math.abs(step - Math.round(step)) > 1e-9 ? 1 : 0;
+    return {
+      years,
+      ticks,
+      rows: buildRows(data.map((d, i) => ({
+        name: d.name,
+        performance: { dates: points[i].map((p) => p.date), values: points[i].map((p) => p.value) },
+      }))),
+      summaries: points.map(rollingSummary),
+      formatTick: (v: number) => (v === 0 ? '0%' : `${v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(digits)}%`),
+    };
+  }, [data, shownView, years]);
+
   const drawdown = useMemo(() => {
     if (view !== 'drawdown') return null;
     const series = data.map((d) => ({
@@ -485,6 +647,12 @@ export default function PerformanceChart({
     () => timeTicks(rows.map((r) => r.t), xAxisWidth),
     [rows, xAxisWidth]
   );
+  const rollingTicks = useMemo(
+    () => (rolling
+      ? timeTicks(rolling.rows.map((r) => r.t), Math.max(0, plotWidth - ROLLING_Y_AXIS_WIDTH - CHART_MARGIN.right))
+      : null),
+    [rolling, plotWidth]
+  );
   const onResize = (width: number) => setPlotWidth(width);
 
   return (
@@ -496,22 +664,28 @@ export default function PerformanceChart({
             currency={currency}
             currencyName={currencyName}
             rebalance={rebalance}
+            inflationAdjusted={inflationAdjusted}
           />
         </h3>
         <div className="chart-header-controls">
           {rows.length > 0 && (
             <div className="range-presets chart-view-toggle" role="group" aria-label="Chart view">
-              {CHART_VIEWS.map(({ view: v, label }) => (
-                <button
-                  key={v}
-                  type="button"
-                  className={view === v ? 'range-preset active' : 'range-preset'}
-                  aria-pressed={view === v}
-                  onClick={() => setView(v)}
-                >
-                  {label}
-                </button>
-              ))}
+              {CHART_VIEWS.map(({ view: v, label }) => {
+                const unavailable = v === 'rolling' && windows.length === 0;
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    className={shownView === v ? 'range-preset active' : 'range-preset'}
+                    aria-pressed={shownView === v}
+                    disabled={unavailable}
+                    title={unavailable ? 'Rolling returns need more than a year of data' : undefined}
+                    onClick={() => setView(v)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           )}
           {headerAction}
@@ -583,6 +757,86 @@ export default function PerformanceChart({
             {drawdown.deepest.map((d) => `${d.name} ${formatDrawdown(d.value)}`).join('; ')}
           </p>
         </div>
+      ) : rolling && rollingTicks ? (
+        <>
+          <div className="rolling-controls">
+            <div className="range-presets chart-view-toggle" role="group" aria-label="Rolling window">
+              {ROLLING_WINDOWS.map((w) => {
+                const covered = windows.includes(w);
+                return (
+                  <button
+                    key={w}
+                    type="button"
+                    className={rolling.years === w ? 'range-preset active' : 'range-preset'}
+                    aria-pressed={rolling.years === w}
+                    aria-label={`${w}-year windows`}
+                    disabled={!covered}
+                    title={covered ? undefined : `The data is too short for ${w}-year windows`}
+                    onClick={() => setRollingPick(w)}
+                  >
+                    {`${w}Y`}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="rolling-caption">
+              {rolling.years === 1
+                ? 'Return over every 1-year window, plotted on the window’s last day'
+                : `Annualized return over every ${rolling.years}-year window, plotted on the window’s last day`}
+            </p>
+          </div>
+          <div className="chart-plot">
+            <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: plotWidth, height: SSR_DIMENSION.height }} onResize={onResize}>
+              <LineChart
+                id="rolling-chart"
+                data={rolling.rows}
+                margin={CHART_MARGIN}
+                title="Rolling returns chart"
+                desc={`Return of each portfolio over every ${rolling.years}-year window, by the window's last day`}
+              >
+                <CartesianGrid vertical={false} stroke="#eceef1" />
+                <XAxis
+                  dataKey="t"
+                  type="number"
+                  scale="time"
+                  domain={['dataMin', 'dataMax']}
+                  ticks={rollingTicks.ticks}
+                  tickFormatter={rollingTicks.format}
+                  interval={0}
+                  {...CHART_AXIS_STYLE}
+                />
+                <YAxis
+                  domain={[rolling.ticks[0], rolling.ticks[rolling.ticks.length - 1]]}
+                  ticks={rolling.ticks}
+                  tickFormatter={rolling.formatTick}
+                  width={ROLLING_Y_AXIS_WIDTH}
+                  interval={0}
+                  {...CHART_AXIS_STYLE}
+                />
+                <ReferenceLine y={0} stroke="#9aa0a6" strokeDasharray="4 4" ifOverflow="extendDomain" />
+                <Tooltip
+                  content={<RollingTooltip colors={colors} years={rolling.years} />}
+                  cursor={{ stroke: '#c9ced6' }}
+                  isAnimationActive={false}
+                />
+                {names.map((name, i) => (
+                  <Line
+                    key={name}
+                    type="linear"
+                    dataKey={name}
+                    stroke={getPortfolioColor(i)}
+                    dot={false}
+                    activeDot={{ r: 3 }}
+                    isAnimationActive={false}
+                    strokeWidth={highlightedIndex != null ? (i === highlightedIndex ? 2.5 : 1.5) : 1.75}
+                    strokeOpacity={highlightedIndex != null ? (i === highlightedIndex ? 1 : 0.2) : 1}
+                  />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+          <RollingSummaryTable names={names} colors={colors} summaries={rolling.summaries} years={rolling.years} />
+        </>
       ) : (
         <div className={hydrated ? 'chart-plot' : 'chart-plot chart-plot--static'}>
           <ResponsiveContainer width="100%" height="100%" initialDimension={SSR_DIMENSION} onResize={onResize}>
@@ -644,8 +898,9 @@ export default function PerformanceChart({
           </ResponsiveContainer>
         </div>
       )}
-      {rows.length > 0 && (
+      {rows.length > 0 && !rolling && (
         // Plain HTML legend: identical in the server render and after hydration
+        // (the Rolling view's summary table names each line instead)
         <ul className="chart-legend">
           {names.map((name) => (
             <li key={name}>

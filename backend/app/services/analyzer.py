@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from app.models.portfolio import Portfolio, PortfolioStats, PerformanceData
+from app.services import cpi as cpi_service
 from app.services import price_cache
 from app.services.currency import CurrencyService
 from app.services.market_data import clip_to_range
@@ -52,6 +53,8 @@ class AnalysisResult:
     # before any start-date alignment
     data_start: date
     data_end: date
+    # Latest CPI month used when the values are after inflation, else None
+    cpi_through: date | None = None
 
 
 class PortfolioAnalyzer:
@@ -229,12 +232,18 @@ class PortfolioAnalyzer:
                 currency: str = "USD",
                 rf_rates: pd.Series | None = None, exchange_rates=None,
                 all_prices=None, align_start: date | None = None,
-                rebalance: str = "none") -> AnalysisResult:
+                rebalance: str = "none", inflation_adjusted: bool = False,
+                cpi: pd.Series | None = None) -> AnalysisResult:
         """Full analysis of a portfolio.
 
         `align_start` clips the already-fetched prices to start on that date
         (the latest common start across compared portfolios), so stats cover
         the same period as the others. Nothing extra is downloaded.
+
+        `inflation_adjusted` (USD only) deflates the values by US CPI (`cpi`,
+        the monthly series, fetched when not given), so the chart and every
+        statistic are after inflation, except Sharpe and Sortino: they compare
+        returns with the (nominal) T-bill rate, so they use nominal returns.
         """
         symbols = [asset.symbol for asset in portfolio.assets]
         if all_prices is None:
@@ -266,14 +275,31 @@ class PortfolioAnalyzer:
         # Average T-bill rate over the period these stats actually cover
         rf_rate = mean_risk_free_rate(rf_rates, portfolio_values.index[0], portfolio_values.index[-1])
 
+        cpi_through = None
+        if inflation_adjusted:
+            if currency != "USD":
+                raise ValueError("Inflation adjustment uses US consumer prices, so it is only available in USD")
+            if cpi is None:
+                cpi = cpi_service.monthly_cpi()
+            nominal_values = portfolio_values
+            portfolio_values = cpi_service.deflate(nominal_values, cpi)
+            cpi_through = cpi_service.latest_month_used(cpi, portfolio_values.index[-1])
+
         stats = self.calculate_stats(portfolio_values, portfolio.name, rf_rate)
+        if inflation_adjusted:
+            # Excess return over T-bills is about the same before and after
+            # inflation, and the T-bill rate is nominal: keep these nominal
+            nominal = self.calculate_stats(nominal_values, portfolio.name, rf_rate)
+            stats = stats.model_copy(update={
+                "sharpe_ratio": nominal.sharpe_ratio, "sortino_ratio": nominal.sortino_ratio,
+            })
 
         performance = PerformanceData(
             dates=[d.strftime('%Y-%m-%d') for d in portfolio_values.index],
             values=[round(v, 2) for v in portfolio_values.values]
         )
 
-        return AnalysisResult(stats, performance, data_start, data_end)
+        return AnalysisResult(stats, performance, data_start, data_end, cpi_through)
 
     def common_start(self, portfolios: list[Portfolio], all_prices: pd.DataFrame,
                      start_date: date, end_date: date) -> date | None:

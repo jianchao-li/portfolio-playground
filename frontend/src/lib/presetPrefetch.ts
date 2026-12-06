@@ -15,6 +15,8 @@ export interface PrefetchQuery {
   currency: string;
   align: boolean;
   rebalance: Rebalance;
+  /** After inflation (US CPI; USD only). */
+  inflation: boolean;
 }
 
 export interface PrefetchPreset {
@@ -24,7 +26,7 @@ export interface PrefetchPreset {
 
 /** Results are only valid for this exact query (align included, so toggling it invalidates). */
 export function prefetchKey(q: PrefetchQuery): string {
-  return `${q.startDate}|${q.endDate}|${q.currency}|${q.align ? 'aligned' : ''}|${q.rebalance}`;
+  return `${q.startDate}|${q.endDate}|${q.currency}|${q.align ? 'aligned' : ''}|${q.rebalance}|${q.inflation ? 'real' : ''}`;
 }
 
 /** Order-independent identity of a portfolio's holdings. */
@@ -47,6 +49,7 @@ export function prefetchBody(presets: readonly PrefetchPreset[], q: PrefetchQuer
     currency: q.currency,
     align_start: false,
     rebalance: q.rebalance,
+    inflation_adjusted: q.inflation,
   });
 }
 

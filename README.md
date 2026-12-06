@@ -11,6 +11,8 @@ A web application for analyzing and comparing investment portfolio performance. 
 - **Performance chart** -- Compare portfolios on a normalized $100-start line chart over a configurable date range.
 - **Statistics table** -- Side-by-side comparison of Total Return, Annualized Return, Volatility, Sharpe Ratio, and Max Drawdown, with tooltips explaining each metric.
 - **Multi-currency support** -- View results in 40 currencies (USD, EUR, GBP, JPY, CNY, and more) using real-time exchange rates.
+- **After inflation** -- In US dollars, show every value and statistic after inflation, deflated by the US consumer price index (CPI-U from FRED); Sharpe and Sortino stay on nominal returns.
+- **Deeper analysis** -- Rolling returns (1/3/5/10-year windows) as a chart view, calendar-year returns with each portfolio's best and worst year, and a correlation matrix of daily returns, all computed in the browser from the loaded series; the calendar-year returns and correlations are also in the CSV export.
 - **Asset allocation view** -- Hover over any portfolio to see a pie chart breakdown of its holdings.
 - **Comparison pages** -- Indexable, server-rendered pages for popular comparisons (`/compare/voo-vs-qqq`) and classic allocations (`/portfolios/60-40`). Each has its own context text, social card and structured data. Add one by appending to `frontend/src/lib/landingPages.ts`; the sitemap and internal links pick it up.
 
@@ -29,7 +31,7 @@ The API client (`lib/api.ts`) handles all backend communication with `fetch()`, 
 **Backend** (`backend/`) -- FastAPI server running on Uvicorn with the following layers:
 - *Middleware* -- CORS support, gzip compression, and SlowAPI rate limiting
 - *Router* (`/api/portfolio`) -- `POST /analyze`, `POST /compare`, `GET /currencies` (mirrored by the frontend's bundled list), `GET /symbols/search`
-- *Services* -- `PortfolioAnalyzer` computes returns and metrics with pandas; `CurrencyService` handles FX conversions
+- *Services* -- `PortfolioAnalyzer` computes returns and metrics with pandas; `CurrencyService` handles FX conversions; `cpi` downloads US CPI from FRED (cached 12 h) for results after inflation
 - *Cache* -- In-memory, per-symbol cache of full daily price histories (assets, the ^IRX T-bill series and FX pairs), sliced to each request's date range, so other ranges and symbol combinations only download symbols not seen yet. Data for ranges ending today is re-checked every 5 min (only the last few weeks are downloaded); if Yahoo has re-adjusted past prices (dividends, splits) the symbol's full history is downloaded again. Full histories are refreshed every 6 h; at most 64 symbols are kept (LRU).
 
 **External APIs** (Yahoo Finance) -- The backend fetches data via:
@@ -37,6 +39,8 @@ The API client (`lib/api.ts`) handles all backend communication with `fetch()`, 
 - `httpx` -- Symbol search via Yahoo Search API
 - `^IRX` ticker -- 3-month T-bill index for risk-free rate
 - Currency pairs (e.g., `EURUSD=X`) -- Real-time FX rates
+
+**FRED** -- For results after inflation, the backend downloads the monthly US CPI-U series (`CPIAUCNS`) as CSV from the Federal Reserve Bank of St. Louis (no API key), only when that option is used.
 
 **Keep-Alive** -- An external uptime monitor should request `GET /health` every 5-10 minutes to prevent Render free-tier cold starts; a GitHub Actions cron job does the same as a backup. On startup the backend also loads the preset symbols into its cache in the background, so the first clicks after a cold start don't each download price histories.
 

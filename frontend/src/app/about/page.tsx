@@ -52,8 +52,9 @@ export default function AboutPage() {
       <p>
         Prices are daily adjusted closes from Yahoo Finance, so splits are accounted for and
         dividends are reinvested. Results can be converted into 40 currencies with daily exchange
-        rates, and Sharpe and Sortino ratios use the 13-week US Treasury bill yield as the
-        risk-free rate. The full method, including rebalancing and how returns are annualized,
+        rates, or shown after US inflation using the consumer price index (CPI-U) of the US
+        Bureau of Labor Statistics, downloaded from FRED. Sharpe and Sortino ratios use the
+        13-week US Treasury bill yield as the risk-free rate. The full method, including rebalancing and how returns are annualized,
         is set out in the <a href="/methodology">methodology</a>, with the exact formula for
         every statistic and the known limitations.
       </p>

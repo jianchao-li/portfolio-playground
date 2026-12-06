@@ -176,3 +176,18 @@ test('r= (rebalancing) is omitted for none and round-trips', () => {
   // Rebalancing makes even the default portfolios a non-default view
   assert.notEqual(serialize({ portfolios: defaults, startDate: '2023-01-01', endDate: '2026-11-08', currency: 'USD', rebalance: 'monthly' }), '');
 });
+
+test('i=1 (after inflation) only with USD, omitted when off, and round-trips', () => {
+  const base = { portfolios: [presets[0]], startDate: '2023-01-01', endDate: '2026-11-08', currency: 'USD' };
+  assert.ok(!serialize(base).includes('i='));
+  const q = serialize({ ...base, inflation: true });
+  assert.ok(q.includes('i=1'), q);
+  assert.equal(parse(q).inflation, true);
+  assert.equal(parse('?v=1').inflation, undefined);
+  assert.equal(parse('?v=1&i=yes').inflation, undefined);
+  // US CPI deflates dollar values only: ignored with another currency
+  assert.equal(parse('?v=1&c=EUR&i=1').inflation, undefined);
+  assert.ok(!serialize({ ...base, currency: 'EUR', inflation: true }).includes('i='));
+  // After inflation makes even the default portfolios a non-default view
+  assert.notEqual(serialize({ portfolios: defaults, startDate: '2023-01-01', endDate: '2026-11-08', currency: 'USD', inflation: true }), '');
+});

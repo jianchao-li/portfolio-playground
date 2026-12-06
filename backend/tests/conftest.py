@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from app.limiter import limiter
 from app.main import app
-from app.services import asset_info, price_cache
+from app.services import asset_info, cpi, price_cache
 
 DATA_START = date(2022, 12, 1)
 DATA_END = date(2026, 1, 31)
@@ -73,7 +73,10 @@ def offline(monkeypatch):
         raise RuntimeError("network disabled in tests")
 
     monkeypatch.setattr(asset_info, "fetch_spark_currencies", no_network)
+    # FRED (US CPI) too; tests that need CPI patch cpi._download themselves
+    monkeypatch.setattr(cpi, "_download", lambda: no_network(None))
     price_cache.clear()
+    cpi.clear()
     asset_info._currency_cache.clear()
     limiter.enabled = False
     yield

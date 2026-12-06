@@ -18,6 +18,8 @@ export interface PortfolioResult {
   /** First/last date with data in the requested range, before any alignment. */
   dataStart: string;
   dataEnd: string;
+  /** After inflation: first day of the latest US CPI month used; otherwise null. */
+  cpiThrough: string | null;
 }
 
 export type PortfolioInput = Pick<PortfolioResult, 'name' | 'assets'>;
@@ -43,6 +45,7 @@ export function toResult(input: PortfolioInput, response: AnalysisResponse): Por
     currencies,
     dataStart: response.data_start,
     dataEnd: response.data_end,
+    cpiThrough: response.cpi_through ?? null,
   };
 }
 
@@ -59,10 +62,13 @@ export async function fetchComparison(
   currency: string,
   signal?: AbortSignal,
   alignStart = false,
-  rebalance: Rebalance = 'none'
+  rebalance: Rebalance = 'none',
+  inflationAdjusted = false
 ): Promise<ComparisonResult> {
   const inputs = portfolios.map(({ name, assets }) => ({ name, assets }));
-  const response = await comparePortfolios(inputs, startDate, endDate, currency, signal, alignStart, rebalance);
+  const response = await comparePortfolios(
+    inputs, startDate, endDate, currency, signal, alignStart, rebalance, inflationAdjusted
+  );
   return {
     results: response.portfolios.map((r, i) => toResult(inputs[i], r)),
     alignedStart: response.aligned_start ?? null,

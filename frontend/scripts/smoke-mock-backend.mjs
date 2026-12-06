@@ -81,8 +81,15 @@ function validateRange(body) {
   if (body.currency !== undefined && !CURRENCIES.has(body.currency)) {
     throw new HttpError(422, [{ type: 'value_error', msg: `Value error, Unsupported currency: ${body.currency}`, loc: ['body'] }]);
   }
-  return { start, end, currency: body.currency ?? 'USD' };
+  if (body.inflation_adjusted && (body.currency ?? 'USD') !== 'USD') {
+    throw new HttpError(422, [{ type: 'value_error', msg: 'Value error, Inflation adjustment uses US consumer prices, so it is only available in USD', loc: ['body'] }]);
+  }
+  return { start, end, currency: body.currency ?? 'USD', inflation: Boolean(body.inflation_adjusted) };
 }
+
+/** Synthetic US CPI: 3% a year, smoothly (the real backend interpolates monthly CPI-U). */
+const cpiOn = (iso) => 1.03 ** ((Date.parse(`${iso}T00:00:00Z`) - Date.parse('2000-01-15T00:00:00Z')) / DAY / 365.25);
+export const MOCK_CPI_THROUGH = '2026-10-01';
 
 const PERIOD = {
   monthly: (iso) => iso.slice(0, 7),
@@ -95,7 +102,7 @@ function portfolioStart(portfolio, start) {
   return Math.max(start, ...portfolio.assets.map((a) => (LISTED[a.symbol] ? Date.parse(`${LISTED[a.symbol]}T00:00:00Z`) : 0)));
 }
 
-function analyze(portfolio, requestedStart, end, currency, rebalance = 'none', clipStart = requestedStart) {
+function analyze(portfolio, requestedStart, end, currency, rebalance = 'none', clipStart = requestedStart, inflation = false) {
   const total = portfolio.assets.reduce((a, x) => a + x.weight, 0);
   if (Math.abs(total - 1) > 1e-9) throw new HttpError(400, `Portfolio '${portfolio.name}' weights must sum to 1.0`);
   const bad = portfolio.assets.map((a) => a.symbol).filter((s) => !(s in SYMBOLS));
@@ -120,13 +127,20 @@ function analyze(portfolio, requestedStart, end, currency, rebalance = 'none', c
     const v = Object.values(holdings).reduce((x, y) => x + y, 0) * FX[currency];
     return Math.round(v * 100) / 100;
   });
+  // After inflation: deflate by CPI; Sharpe and Sortino stay nominal (as in the backend)
+  const shown = inflation
+    ? values.map((v, i) => Math.round(v * (cpiOn(days[0]) / cpiOn(days[i])) * 100) / 100)
+    : values;
+  const nominal = stats(portfolio.name, values, days);
+  const real = stats(portfolio.name, shown, days);
   return {
-    stats: stats(portfolio.name, values, days),
-    performance: { dates: days, values },
+    stats: { ...real, sharpe_ratio: nominal.sharpe_ratio, sortino_ratio: nominal.sortino_ratio },
+    performance: { dates: days, values: shown },
     currency,
     assets: portfolio.assets.map((a) => ({ ...a, currency: TRADING_CURRENCY[a.symbol] ?? 'USD' })),
     data_start: dataStart,
     data_end: days[days.length - 1],
+    cpi_through: inflation ? MOCK_CPI_THROUGH : null,
   };
 }
 
@@ -165,13 +179,13 @@ async function handle(req, res) {
           .map(([symbol, name]) => ({ symbol, name, type: 'ETF', exchange: 'PCX' })) : []);
       }
       case 'POST /api/portfolio/analyze': {
-        const { start, end, currency } = validateRange(body);
-        return send(200, analyze(body.portfolio, start, end, currency, body.rebalance));
+        const { start, end, currency, inflation } = validateRange(body);
+        return send(200, analyze(body.portfolio, start, end, currency, body.rebalance, start, inflation));
       }
       case 'POST /api/portfolio/prefetch': // background preset prefetch: same as /compare
       case 'POST /api/portfolio/compare': {
-        const { start, end, currency } = validateRange(body);
-        const run = (clip) => body.portfolios.map((p) => analyze(p, start, end, currency, body.rebalance, clip));
+        const { start, end, currency, inflation } = validateRange(body);
+        const run = (clip) => body.portfolios.map((p) => analyze(p, start, end, currency, body.rebalance, clip, inflation));
         let portfolios = run(start);
         let alignedStart = null;
         const starts = portfolios.map((p) => p.data_start);

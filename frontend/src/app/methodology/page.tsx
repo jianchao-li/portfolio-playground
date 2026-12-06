@@ -4,11 +4,11 @@ import { HYPOTHETICAL_NOTICE, METHODOLOGY, METRIC_DEFINITIONS } from '@/lib/cont
 import { ISSUES_URL, SITE_NAME, SOURCE_URL } from '@/lib/site';
 
 /** Date the method or this text last changed (also in the structured data). */
-const METHODOLOGY_UPDATED = '2026-12-05';
+const METHODOLOGY_UPDATED = '2026-12-06';
 
 export const metadata = textPageMetadata(
   'Methodology',
-  `How ${SITE_NAME} calculates its backtests: Yahoo Finance adjusted prices, rebalancing, currency conversion, exact formulas for every statistic, and known limitations.`,
+  `How ${SITE_NAME} calculates its backtests: Yahoo Finance adjusted prices, rebalancing, currency conversion, inflation adjustment, exact formulas for every statistic, and known limitations.`,
   '/methodology',
 );
 
@@ -47,7 +47,7 @@ export default function MethodologyPage() {
     <TextPage title="Methodology" updated={METHODOLOGY_UPDATED}>
       <JsonLd data={methodologyGraph(METHODOLOGY_UPDATED)} />
       <p className="guide-lead">
-        How {SITE_NAME} turns daily prices into the growth chart and the statistics table: where
+        How {SITE_NAME} turns daily prices into its charts and tables: where
         the data comes from, the exact formulas, and what the results leave out. The
         calculations run on the site’s server, and the{' '}
         <a href={ANALYZER_URL}>code that performs them</a> is public.
@@ -58,8 +58,12 @@ export default function MethodologyPage() {
         <a href="#prices">Prices</a>
         <a href="#portfolio">Portfolios</a>
         <a href="#currencies">Currencies</a>
+        <a href="#inflation">Inflation</a>
         <a href="#statistics">Statistics</a>
         <a href="#risk-free-rate">Risk-free rate</a>
+        <a href="#rolling">Rolling returns</a>
+        <a href="#calendar-years">Calendar years</a>
+        <a href="#correlation">Correlation</a>
         <a href="#limitations">Known limitations</a>
       </nav>
 
@@ -145,6 +149,35 @@ export default function MethodologyPage() {
         those were dollars; the site flags them as not converted.
       </p>
 
+      <h2 id="inflation">Inflation</h2>
+      <p>
+        With “After inflation (US CPI)” ticked, values are deflated by the US consumer price
+        index for all urban consumers (CPI-U, not seasonally adjusted), which the US Bureau of
+        Labor Statistics publishes monthly; the site downloads it from 
+        <a href="https://fred.stlouisfed.org/series/CPIAUCNS">FRED</a>, the Federal Reserve Bank of St. Louis’s data service. Each
+        month’s index is placed on the 15th of the month and the days in between are
+        interpolated linearly. With <var>C</var><sub>t</sub> the index on day <var>t</var>:
+      </p>
+      <Formula label="V t after inflation equals V t times C 0 over C t">
+        <V t="t" /><sup>real</sup> = <V t="t" /> × <var>C</var><sub>0</sub> ÷ <var>C</var><sub>t</sub>
+      </Formula>
+      <p>
+        The values are then in dollars of each portfolio’s first day, and everything built from
+        them is after inflation: the chart, total and annualized return, volatility, drawdown,
+        rolling and calendar-year returns, correlations and the key takeaways. Sharpe and
+        Sortino ratios are the exception: they measure return above the T-bill rate, which is
+        itself before inflation, and inflation would come off both sides, so they use the
+        returns before inflation.
+      </p>
+      <p>
+        The CPI for a month comes out around the middle of the next, so days after the 15th of
+        the latest published month keep that month’s index: the last few weeks of a range that
+        ends today are not adjusted yet, and the source line names the latest month used. A
+        month that was never published is bridged by the same interpolation. The adjustment is
+        offered only in US dollars, because the CPI measures US prices, and it reflects an
+        average basket of urban consumers’ purchases, not any one person’s costs.
+      </p>
+
       <h2 id="statistics">Statistics and formulas</h2>
       <p>
         All statistics are computed from the daily values <V t="0" />, …, <V t="T" /> in the
@@ -210,6 +243,82 @@ export default function MethodologyPage() {
         <var>r</var><sub>f</sub> = (1 + <var>R</var><sub>f</sub>)<sup>1/<var>N</var></sup> − 1
       </Formula>
       <p>The same US-dollar rate is used whatever currency the results are shown in.</p>
+
+      <h2 id="rolling">Rolling returns</h2>
+      <p>
+        The chart’s Rolling view shows the return over every window of a fixed length (1, 3, 5
+        or 10 years) within the period, one window ending on each day. A window of{' '}
+        <var>N</var> years ending on day <var>t</var> starts at the last value <V t="s" /> on
+        or before the same date <var>N</var> years earlier (February 29 counts as February 28
+        in other years), and its return is annualized over the <var>N</var> years:
+      </p>
+      <Formula label="R t equals V t over V s, to the power one over N, minus 1">
+        <var>R</var><sub>t</sub> = (<V t="t" /> ÷ <V t="s" />)<sup>1/<var>N</var></sup> − 1
+      </Formula>
+      <p>
+        So a 1-year window gives the plain 1-year return. Days less than <var>N</var> years
+        after a portfolio starts have no full window, and a window length is offered once some
+        portfolio has at least 20 windows of it. Under the chart, each portfolio’s best, worst
+        and median window and the share of windows with a gain sum up the spread of outcomes.
+      </p>
+      <p>
+        Neighboring windows overlap almost entirely, so they are far from independent: two
+        thousand 3-year windows in a decade are not two thousand separate experiences, and the
+        share with a gain mostly reflects the few market cycles the period happens to contain.
+      </p>
+
+      <h2 id="calendar-years">Calendar-year returns</h2>
+      <p>
+        The return in calendar year <var>y</var> runs from the last close of the year before
+        to the last close of the year, using the same daily values as the statistics (in the
+        chosen currency, after rebalancing). With <var>e</var><sub>y</sub> the last day of
+        year <var>y</var> with a value:
+      </p>
+      <Formula label="R y equals V at e y over V at e y minus 1, minus 1">
+        <var>R</var><sub>y</sub> = <V t={<><var>e</var><sub>y</sub></>} /> ÷ <V t={<><var>e</var><sub>y−1</sub></>} /> − 1
+      </Formula>
+      <p>
+        A year is partial, and shown with its dates, when the portfolio’s data starts during
+        it (the return then runs from the first day’s close) or when the range or the data ends
+        before its last trading day, as in the current year. The rows link up, so multiplying
+        (1 + <var>R</var><sub>y</sub>) over every row, partial ones included, gives 1 + the
+        total return, apart from rounding. A portfolio’s best and worst years are its highest and lowest returns
+        among full years, shown once it has at least three.
+      </p>
+
+      <h2 id="correlation">Correlation</h2>
+      <p>
+        The correlation between two portfolios is the Pearson correlation of their daily
+        returns. Only dates on which both have a value count, and each return runs from one
+        such date to the next, so a crypto portfolio’s weekend is folded into its Monday return
+        and lines up with a stock portfolio’s Friday-to-Monday return. With{' '}
+        <var>a</var><sub>k</sub> and <var>b</var><sub>k</sub> the two portfolios’ returns
+        over these steps:
+      </p>
+      <Formula label="rho equals C a b over the square root of C a a times C b b">
+        <var>ρ</var> = <var>C</var><sub>ab</sub> ÷ √(<var>C</var><sub>aa</sub> × <var>C</var><sub>bb</sub>)
+      </Formula>
+      <Formula label="C x y equals the sum over k of x k minus the mean of x, times y k minus the mean of y">
+        <var>C</var><sub>xy</sub> = ∑<sub>k</sub> (<var>x</var><sub>k</sub> − <var>x̄</var>)(<var>y</var><sub>k</sub> − <var>ȳ</var>)
+      </Formula>
+      <p>
+        with <var>x</var> and <var>y</var> each standing for <var>a</var> or <var>b</var>, and{' '}
+        <var>x̄</var> and <var>ȳ</var> the means of their returns.
+      </p>
+      <p>
+        It runs from −1 (the two always moved in opposite directions, in proportion) through 0
+        (no linear relationship) to +1 (they always moved together, in proportion). It uses
+        the values in the chosen currency, so in a currency other than the dollar, the
+        exchange-rate moves that dollar holdings share become part of their returns and usually
+        push their correlations up. A pair with fewer than 20 common daily returns is not shown.
+      </p>
+      <p>
+        Correlation says whether daily moves lined up, not how large they were or why. It
+        changes over time and has tended to rise in market crashes, when diversification
+        matters most. And markets in different time zones close hours apart (Tokyo before New
+        York, for instance), so the same-day returns of holdings listed there understate how
+        closely they are related.
+      </p>
 
       <h2 id="limitations">Known limitations</h2>
       <p>{HYPOTHETICAL_NOTICE} In particular:</p>

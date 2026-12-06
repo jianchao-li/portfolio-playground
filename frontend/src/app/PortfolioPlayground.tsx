@@ -16,8 +16,10 @@ import {
   PortfolioInput, PortfolioResult, fetchComparison, toResult, todayISO,
 } from '@/lib/portfolios';
 import { getPortfolioColor } from '@/lib/colors';
+import { calendarYearReturns } from '@/lib/calendarYears';
+import { correlationMatrix } from '@/lib/correlation';
 import FooterLinks from '@/components/FooterLinks';
-import { DATA_SOURCE, sourceNote } from '@/lib/sourceNote';
+import { DATA_SOURCE, REAL_DATA_SOURCE, sourceNote } from '@/lib/sourceNote';
 import { SITE_LINKS } from '@/lib/site';
 import { formatPercent } from '@/lib/formatting';
 import { URL_STATE_VERSION, UrlStateConfig, alignParam, parseUrlState, serializeUrlState } from '@/lib/urlState';
@@ -33,6 +35,10 @@ const PerformanceChart = lazy(() => import('@/components/PerformanceChart'));
 const loadPortfolioPopover = () => import('@/components/PortfolioPopover');
 const PortfolioPopover = lazy(loadPortfolioPopover);
 const StatsTable = lazy(() => import('@/components/StatsTable'));
+const CalendarYearsTable = lazy(() => import('@/components/CalendarYearsTable'));
+const CorrelationMatrix = lazy(() => import('@/components/CorrelationMatrix'));
+/** Up to this many portfolios, the calendar-year and correlation cards fit side by side. */
+const ANALYSIS_SIDE_BY_SIDE_MAX = 4;
 
 /** Screen-reader text listing a portfolio's holdings (the pie popover is visual). */
 const holdingsText = (assets: Asset[]) =>
@@ -118,9 +124,10 @@ const friendlyError = (message: string) =>
     ? 'The data server is not responding. It may be starting up after a period of inactivity; please try again in a few seconds.'
     : message;
 
-/** Identifies a query: date range, currency, start-date alignment and rebalancing. */
-const queryKey = (startDate: string, endDate: string, currency: string, align: boolean, rebalance: Rebalance) =>
-  `${startDate}|${endDate}|${currency}|${align ? 'aligned' : ''}|${rebalance}`;
+/** Identifies a query: date range, currency, start-date alignment, rebalancing and inflation. */
+const queryKey = (
+  startDate: string, endDate: string, currency: string, align: boolean, rebalance: Rebalance, inflation: boolean
+) => `${startDate}|${endDate}|${currency}|${align ? 'aligned' : ''}|${rebalance}|${inflation ? 'real' : ''}`;
 
 const REBALANCE_OPTIONS: { value: Rebalance; label: string }[] = [
   { value: 'none', label: 'None' },
@@ -215,6 +222,9 @@ export default function PortfolioPlayground({
   const align = alignMode ?? true;
   // Rebalancing schedule ('none' = buy-and-hold)
   const [rebalance, setRebalance] = useState<Rebalance>(view.rebalance);
+  // After inflation (US CPI): only with USD, which the currency selector enforces
+  const [inflationPick, setInflationPick] = useState(false);
+  const inflation = inflationPick && currency === 'USD';
   // Date the shown results were clipped to by the backend, or null
   const [alignedStart, setAlignedStart] = useState<string | null>(initialAlignedStart);
   // Re-fetch everything on the next refresh even if the query is unchanged
@@ -231,10 +241,10 @@ export default function PortfolioPlayground({
   // it failed), until a load succeeds
   const urlSyncPausedRef = useRef(false);
   // Query that `results` currently reflect (the server renders them aligned)
-  const loadedKeyRef = useRef(queryKey(view.startDate, initialEndDate, DEFAULT_CURRENCY, true, view.rebalance));
+  const loadedKeyRef = useRef(queryKey(view.startDate, initialEndDate, DEFAULT_CURRENCY, true, view.rebalance, false));
   // Query currently selected (updated during render, so async callbacks can
   // tell whether their response is still for the current query)
-  const currentKey = queryKey(startDate, endDate, currency, align, rebalance);
+  const currentKey = queryKey(startDate, endDate, currency, align, rebalance, inflation);
   const currentKeyRef = useRef(currentKey);
   currentKeyRef.current = currentKey;
   const resultsRef = useRef<PortfolioResult[]>(results);
@@ -255,7 +265,7 @@ export default function PortfolioPlayground({
   const presetPrefetch = usePresetPrefetch({
     presets: PRESET_PORTFOLIOS,
     shownNames,
-    query: { startDate, endDate, currency, align, rebalance },
+    query: { startDate, endDate, currency, align, rebalance, inflation },
     enabled: !loading && results.length > 0 && seedRef.current === null,
   });
 
@@ -321,7 +331,7 @@ export default function PortfolioPlayground({
     const pending: PendingAnalysis = { name, assets, replaces: originalName ?? name };
     pendingRef.current = pending;
     const requestKey = currentKeyRef.current;
-    const [requestStart, requestEnd, requestCurrency, , requestRebalance] = requestKey.split('|');
+    const [requestStart, requestEnd, requestCurrency, , requestRebalance, requestInflation] = requestKey.split('|');
 
     setAnalyzing(true);
     setError(null);
@@ -337,7 +347,8 @@ export default function PortfolioPlayground({
         requestEnd,
         requestCurrency,
         controller.signal,
-        requestRebalance as Rebalance
+        requestRebalance as Rebalance,
+        requestInflation === 'real'
       );
       // The date range or currency changed while this was in flight: the
       // refresh for the new query picks up `pending` instead.
@@ -399,7 +410,7 @@ export default function PortfolioPlayground({
     if (results.some((r) => r.name === preset.name)) {
       return;
     }
-    const query = { startDate, endDate, currency, align, rebalance };
+    const query = { startDate, endDate, currency, align, rebalance, inflation };
     // Instant when prefetched; joins the batch if it is still in flight
     const prefetched = presetPrefetch.get(preset, query) ?? presetPrefetch.wait(preset, query);
     await handleAnalyze(preset.name, preset.assets, undefined, prefetched);
@@ -435,7 +446,8 @@ export default function PortfolioPlayground({
     // Nothing usable in the link: fall back to the default portfolios
     const inputs = state.portfolios.length > 0 ? state.portfolios : DEFAULT_PORTFOLIOS;
     const key = queryKey(
-      state.startDate, state.endDate, state.currency, state.alignStart ?? true, state.rebalance ?? 'none'
+      state.startDate, state.endDate, state.currency, state.alignStart ?? true, state.rebalance ?? 'none',
+      state.inflation ?? false
     );
     if (inputs === view.portfolios && key === loadedKeyRef.current && !seedRef.current) return;
 
@@ -451,6 +463,7 @@ export default function PortfolioPlayground({
     setCurrency(state.currency);
     setAlignMode(state.alignStart);
     setRebalance(state.rebalance ?? 'none');
+    setInflationPick(state.inflation ?? false);
     setRefreshing(true);
   // Mount only: the page's starting view never changes
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -459,7 +472,7 @@ export default function PortfolioPlayground({
   // (Re-)fetch all portfolios when the date range or currency changes, and
   // load the seed (defaults or a shared link) on mount.
   useEffect(() => {
-    const key = queryKey(startDate, endDate, currency, align, rebalance);
+    const key = queryKey(startDate, endDate, currency, align, rebalance, inflation);
     // Wait until the shared link's range/currency are in state
     if (urlKeyRef.current && key !== urlKeyRef.current) return;
     urlKeyRef.current = null;
@@ -497,7 +510,7 @@ export default function PortfolioPlayground({
 
       try {
         const { results: refreshed, alignedStart: clippedTo } = await fetchComparison(
-          inputs, startDate, endDate, currency, controller.signal, align, rebalance
+          inputs, startDate, endDate, currency, controller.signal, align, rebalance, inflation
         );
         if (controller.signal.aborted) return;
         setAlignedStart(clippedTo);
@@ -555,7 +568,7 @@ export default function PortfolioPlayground({
     refreshPortfolios();
     return () => controller.abort();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startDate, endDate, currency, align, rebalance, retryToken]);
+  }, [startDate, endDate, currency, align, rebalance, inflation, retryToken]);
 
   const handleRetry = () => {
     const retry = retryRef.current;
@@ -572,6 +585,7 @@ export default function PortfolioPlayground({
       currency,
       alignStart: alignParam(alignMode, startsDiffer),
       rebalance: rebalance === 'none' ? undefined : rebalance,
+      inflation: inflation || undefined,
     },
     DEFAULT_PORTFOLIOS,
     urlConfig(initialEndDate),
@@ -614,7 +628,7 @@ export default function PortfolioPlayground({
     }, URL_SYNC_DELAY_MS);
     return () => clearTimeout(id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [results, startDate, endDate, currency, alignMode, rebalance]);
+  }, [results, startDate, endDate, currency, alignMode, rebalance, inflation]);
 
   // A landing page's own view shares its clean URL; anything else, a home link
   const shareUrl = () => {
@@ -653,10 +667,18 @@ export default function PortfolioPlayground({
   }, [results]);
   // Currency the shown results are in (lags the selector while a refresh runs)
   const loadedCurrency = loadedKeyRef.current.split('|')[2];
+  // Whether the shown results are after inflation, and the latest CPI month they use
+  // (portfolios ending on later days, e.g. crypto on a weekend, can use a later month)
+  const loadedInflation = loadedKeyRef.current.split('|')[5] === 'real';
+  const cpiThrough = loadedInflation
+    ? results.map((r) => r.cpiThrough).filter((m): m is string => m != null).sort().at(-1) ?? null
+    : null;
   // Source line under the chart and the table: the shown data's latest date and currency
-  const resultsSource = dataWindow ? sourceNote(dataWindow.end, loadedCurrency) : null;
+  const resultsSource = dataWindow ? sourceNote(dataWindow.end, loadedCurrency, cpiThrough) : null;
   // Rebalancing the shown results were computed with
   const loadedRebalance = loadedKeyRef.current.split('|')[4] as Rebalance;
+  // End of the range the shown results were requested for
+  const loadedEnd = loadedKeyRef.current.split('|')[1];
 
   // Each portfolio's real data window; the align control only shows when they differ
   const windows = useMemo(() => results.map((r) => ({ name: r.name, start: r.dataStart, end: r.dataEnd })), [results]);
@@ -677,9 +699,13 @@ export default function PortfolioPlayground({
     endDate,
     alignedStart,
     rebalance: loadedRebalance,
-    source: DATA_SOURCE,
+    source: cpiThrough ? REAL_DATA_SOURCE : DATA_SOURCE,
+    inflation: cpiThrough ? { cpiThrough } : undefined,
     notes: EXPORT_NOTES,
     url: shareUrl(),
+    calendarYears: resultsRef.current.map((r) =>
+      calendarYearReturns(r.performance.dates, r.performance.values, loadedEnd)),
+    correlations: correlationMatrix(resultsRef.current.map((r) => r.performance)),
   });
 
   const modalOpen = showModal || editingPortfolio !== null;
@@ -803,9 +829,28 @@ export default function PortfolioPlayground({
               </div>
               <CurrencySelector
                 value={currency}
-                onChange={setCurrency}
+                onChange={(code) => {
+                  setCurrency(code);
+                  // US CPI deflates dollar values only
+                  if (code !== 'USD') setInflationPick(false);
+                }}
                 disabled={loading}
               />
+              <div className="date-field inflation-field">
+                <span className="date-field-label">Inflation</span>
+                <label
+                  className="inflation-toggle"
+                  title="Deflate values by US consumer prices (CPI-U), so returns are after inflation"
+                >
+                  <input
+                    type="checkbox"
+                    checked={inflation}
+                    disabled={currency !== 'USD'}
+                    onChange={(e) => setInflationPick(e.target.checked)}
+                  />
+                  {currency === 'USD' ? 'After inflation (US CPI)' : 'After inflation (USD only)'}
+                </label>
+              </div>
             </div>
           </div>
         </div>
@@ -998,6 +1043,7 @@ export default function PortfolioPlayground({
                 currencies={CHART_CURRENCIES}
                 highlightedIndex={highlightedIndex}
                 rebalance={loadedRebalance}
+                inflationAdjusted={loadedInflation}
                 headerAction={(
                   <div className="chart-actions">
                     <CsvButton getInput={exportInput} disabled={isStale} />
@@ -1029,6 +1075,7 @@ export default function PortfolioPlayground({
                 } : null}
                 unconvertedCurrencies={unconvertedCurrencies}
                 rebalance={loadedRebalance}
+                inflation={loadedInflation}
               />
             </Suspense>
           )}
@@ -1043,6 +1090,24 @@ export default function PortfolioPlayground({
         <div className={isStale ? 'summary-row is-stale' : 'summary-row'}>
           <ErrorBoundary label="Key takeaways" resetKey={statsData}>
             <SummaryPanel portfolios={statsData} samePeriod={samePeriod} />
+          </ErrorBoundary>
+        </div>
+      )}
+
+      {/* Calendar-year returns (hidden until a portfolio covers a full year)
+          and correlations (hidden with fewer than two portfolios) */}
+      {results.length > 0 && (
+        <div className={['analysis-row', results.length > ANALYSIS_SIDE_BY_SIDE_MAX && 'analysis-row-stacked', isStale && 'is-stale']
+          .filter(Boolean).join(' ')}>
+          <ErrorBoundary label="Calendar-year returns" resetKey={chartData}>
+            <Suspense fallback={null}>
+              <CalendarYearsTable portfolios={chartData} rangeEnd={loadedEnd} sourceNote={resultsSource} />
+            </Suspense>
+          </ErrorBoundary>
+          <ErrorBoundary label="Correlations" resetKey={chartData}>
+            <Suspense fallback={null}>
+              <CorrelationMatrix portfolios={chartData} sourceNote={resultsSource} />
+            </Suspense>
           </ErrorBoundary>
         </div>
       )}
