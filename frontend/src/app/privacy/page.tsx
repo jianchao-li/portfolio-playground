@@ -40,10 +40,12 @@ export default function PrivacyPage() {
         (for symbol searches this includes the search text) and the time. The pages are hosted
         by <a href="https://vercel.com/legal/privacy-notice">Vercel</a> and the data server by{' '}
         <a href="https://render.com/privacy">Render</a>, whose network runs through Cloudflare.
-        They keep these logs for limited periods under their own privacy policies. The data server also uses your IP address, in
-        memory only, to count requests for its rate limits, and its error logs may include the
-        symbols or search text of a request that failed. These records are used only to run,
-        secure and fix the service.
+        They keep these logs for limited periods under their own privacy policies, and as US
+        companies may process them outside Switzerland and the EU. The data server’s own logs,
+        also kept by Render, record each request’s address (including any search text) and may
+        include your IP address; its error logs can also name the symbols of a request that
+        failed. It counts requests per IP address, in memory only, for its rate limits. These
+        records are used only to run, secure and fix the service.
       </p>
 
       <h2>Market data providers</h2>
@@ -69,7 +71,7 @@ export default function PrivacyPage() {
         its cache so they load faster.
       </p>
       <p>
-        Before December 2026 the site offered an optional AI analysis that downloaded a language
+        Until December 5, 2026 the site offered an optional AI analysis that downloaded a language
         model into your browser. If you used it, those model files and a small marker in local
         storage may still be there; clearing this site’s data in your browser settings removes
         them.
@@ -87,10 +89,10 @@ export default function PrivacyPage() {
 
       <h2>Your information</h2>
       <p>
-        The site keeps no accounts or profiles, so it holds nothing that can be connected to you.
-        Hosting logs are kept and deleted by the hosting providers above under their own
-        policies. To remove what the site has stored in your browser, clear this site’s data in
-        your browser settings.
+        The site keeps no accounts or profiles. The logs above can contain your IP address, but
+        they are kept and deleted by the hosting providers under their own policies. To remove
+        what the site has stored in your browser, clear this site’s data in your browser
+        settings.
       </p>
 
       <h2>Changes</h2>
@@ -101,7 +103,8 @@ export default function PrivacyPage() {
 
       <h2>Contact</h2>
       <p>
-        Questions about this policy can be sent to the author through{' '}
+        {SITE_NAME} is run by {AUTHOR.name}, based in Zurich, Switzerland. Questions about this
+        policy can be sent to the author through{' '}
         <a href={AUTHOR.url}>{new URL(AUTHOR.url).host}</a>. See also the{' '}
         <a href="/terms">Terms of Use</a>.
       </p>

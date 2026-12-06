@@ -12,7 +12,7 @@ export const METRIC_DEFINITIONS: Record<string, string> = {
   'Volatility': 'A measure of risk based on the standard deviation of returns. Higher volatility means larger price swings and greater uncertainty.',
   'Sharpe Ratio': 'Risk-adjusted return: (portfolio return − risk-free rate) ÷ volatility. Uses 3-month T-bill rate as risk-free rate. Falls back to 5% annual rate if T-bill data is unavailable. Higher is better.',
   'Sortino Ratio': 'Like the Sharpe ratio, but only downside moves count as risk: (portfolio return − risk-free rate) ÷ downside deviation, which uses only returns below the risk-free rate. Higher is better.',
-  'Max Drawdown': 'The largest peak-to-trough decline during the period. It shows the worst-case loss an investor could have experienced.',
+  'Max Drawdown': 'The largest peak-to-trough decline during the period, measured on daily closes. It shows the deepest loss an investor who bought at the high before it would have seen.',
 };
 
 /**
