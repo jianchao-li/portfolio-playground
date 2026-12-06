@@ -24,8 +24,9 @@ export default function TermsPage() {
         hold any security or strategy, or an offer or solicitation of any kind. The site does not
         know your goals, finances or risk tolerance and does not tailor anything to them. Its
         author is not a financial advisor, and using the site does not
-        create an advisory or any other professional relationship. Consult a qualified
-        professional before making investment decisions.
+        create an advisory or any other professional relationship. Investing involves risk,
+        including the loss of money you invest. Consult a qualified professional before making
+        investment decisions.
       </p>
 
       <h2>Hypothetical results</h2>
@@ -42,9 +43,11 @@ export default function TermsPage() {
       <p>
         Prices, exchange rates, interest rates and consumer price indexes come from third-party
         sources, currently Yahoo Finance and FRED, and are provided as is. They may be inaccurate, delayed, incomplete or revised,
-        and a fund’s history only goes back to its launch. Fund names and ticker symbols belong
-        to their owners; {SITE_NAME} is not affiliated with or endorsed by any fund provider,
-        exchange or data source. Do not rely on the site as your only source of information.
+        and a fund’s history only goes back to its launch. Fund and index names and ticker
+        symbols belong to their owners; {SITE_NAME} is not affiliated with or endorsed by any
+        fund provider, index provider, exchange or data source, or by the people behind the named
+        strategies it approximates, such as the All Weather or three-fund portfolio. Do not rely
+        on the site as your only source of information.
       </p>
 
       <h2>Acceptable use</h2>

@@ -46,7 +46,7 @@ const EMERGING = fund('Emerging Markets', 'VWO');
 const GOLD = fund('Gold', 'GLD');
 const BITCOIN = fund('Bitcoin', 'IBIT');
 
-// IBIT, the first large US spot bitcoin ETF, began trading on 2024-01-11
+// IBIT began trading on 2024-01-11, the day the first US spot bitcoin ETFs launched
 const IBIT_START = '2024-01-11';
 
 export const LANDING_PAGES: LandingPage[] = [
@@ -109,7 +109,7 @@ export const LANDING_PAGES: LandingPage[] = [
     startDate: '2011-01-01',
     rebalance: 'none',
     intro: [
-      'VEA holds large and mid-sized companies in developed markets outside the US, such as Japan, the UK, Europe, Canada and Australia. US stocks have outperformed them for most of the past decade, helped by a strong dollar and the rise of US technology giants.',
+      'VEA holds large, mid-sized and small companies in developed markets outside the US, such as Japan, the UK, Europe, Canada and Australia. US stocks have outperformed them for most of the past decade, helped by a strong dollar and the rise of US technology giants.',
       'Leadership between the US and the rest of the world has historically rotated over long cycles. Switch the currency to see how the comparison looks for an investor who does not spend dollars.',
     ],
     related: ['compare/voo-vs-vwo', 'compare/vea-vs-vwo', 'portfolios/three-fund'],
@@ -158,7 +158,7 @@ export const LANDING_PAGES: LandingPage[] = [
     rebalance: 'none',
     intro: [
       'GLD holds physical gold bullion. Gold pays no dividends or earnings, so over long periods it has usually trailed stocks, but it often behaves differently, which is why many portfolios hold a small slice of it.',
-      'This range starts near gold’s 2011 peak, which makes gold look weak. Try other start dates, and compare the drawdowns, to judge it as a diversifier rather than as a growth asset.',
+      'This range starts in 2011, the year gold peaked before falling for several years, so the start date shapes the result a great deal. Try other start dates, and compare the drawdowns, to judge it as a diversifier rather than as a growth asset.',
     ],
     related: ['compare/gld-vs-ibit', 'compare/voo-vs-ibit', 'portfolios/all-weather'],
   },
@@ -173,7 +173,7 @@ export const LANDING_PAGES: LandingPage[] = [
     startDate: IBIT_START,
     rebalance: 'none',
     intro: [
-      'IBIT is BlackRock’s spot bitcoin ETF, which began trading in January 2024 and holds bitcoin directly. It made bitcoin available in ordinary brokerage accounts, which is why this comparison starts at its launch.',
+      'IBIT is BlackRock’s spot bitcoin ETF, which holds bitcoin directly. It began trading on January 11, 2024, the day the first US spot bitcoin ETFs launched, which is why this comparison starts then.',
       'Bitcoin’s volatility is several times the stock market’s, so compare risk-adjusted numbers like the Sharpe and Sortino ratios, and the max drawdown, alongside total return. Try adding a mix, such as 95% VOO and 5% IBIT, with the Custom Portfolio button.',
     ],
     related: ['compare/gld-vs-ibit', 'compare/voo-vs-gld', 'compare/voo-vs-qqq'],
@@ -221,7 +221,7 @@ export const LANDING_PAGES: LandingPage[] = [
     startDate: '2011-02-01',
     rebalance: 'annually',
     intro: [
-      'The three-fund portfolio, popularized by the Bogleheads community after Vanguard founder John Bogle, owns the whole market with just three low-cost index funds: total US stocks (VTI), total international stocks (VXUS) and total US bonds (BND).',
+      'The three-fund portfolio, popularized by the Bogleheads community (named after Vanguard founder John Bogle), owns the whole market with just three low-cost index funds: total US stocks (VTI), total international stocks (VXUS) and total US bonds (BND).',
       'This version holds 40% US stocks, 20% international stocks and 40% bonds, rebalanced yearly. Edit the weights to match your own stock/bond split, or change the currency to see it from outside the US.',
     ],
     related: ['portfolios/60-40', 'compare/voo-vs-vea', 'compare/voo-vs-vti'],
@@ -240,7 +240,7 @@ export const LANDING_PAGES: LandingPage[] = [
     startDate: '2011-01-01',
     rebalance: 'annually',
     intro: [
-      'The All Weather portfolio is based on an allocation Ray Dalio described for individual investors: 30% stocks, 40% long-term Treasuries, 15% intermediate Treasuries, 7.5% gold and 7.5% commodities. It aims to balance risk across economic environments rather than to maximize return.',
+      'The All Weather portfolio is based on an allocation Ray Dalio described for individual investors: 30% stocks, 40% long-term Treasuries, 15% intermediate Treasuries, 7.5% gold and 7.5% commodities. It aims to balance risk across economic environments rather than to maximize return. It is a simplified version of the idea, not Bridgewater’s All Weather fund.',
       'Here it uses VTI, TLT, IEF, GLD and DBC, rebalanced yearly. Its heavy long-bond weight makes it sensitive to interest rates, which shows clearly in 2022.',
     ],
     related: ['portfolios/golden-butterfly', 'portfolios/60-40', 'compare/voo-vs-gld'],

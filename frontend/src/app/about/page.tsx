@@ -44,7 +44,7 @@ export default function AboutPage() {
       <h2>Independent and free</h2>
       <p>
         The site is free, needs no account, and has no advertising or affiliate links. It is not
-        affiliated with or endorsed by any fund provider, exchange or data source. The funds in
+        affiliated with or endorsed by any fund provider, index provider, exchange or data source. The funds in
         the presets and comparisons are common, widely held examples, not recommendations.
       </p>
 
