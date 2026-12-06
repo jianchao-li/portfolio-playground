@@ -15,6 +15,8 @@
  *   a=1 / a=0                 align start dates on / off (omitted: automatic)
  *   r=monthly                 rebalancing: monthly / quarterly / annually
  *                             (omitted: none, i.e. buy-and-hold)
+ *   i=1                       after inflation (US CPI); only with USD
+ *                             (omitted: nominal)
  *
  * Everything read from a URL is untrusted: it is validated and clamped, and
  * anything unusable falls back to the defaults instead of throwing.
@@ -52,6 +54,8 @@ export interface UrlState {
   alignStart?: boolean;
   /** Rebalancing schedule; undefined = none (buy-and-hold). */
   rebalance?: UrlRebalance;
+  /** After inflation (US CPI); only with USD. Undefined = nominal. */
+  inflation?: boolean;
 }
 
 export type UrlRebalance = 'monthly' | 'quarterly' | 'annually';
@@ -196,10 +200,14 @@ export function parseUrlState(search: string, config: UrlStateConfig): UrlState 
   const r = (params.get('r') ?? '').toLowerCase();
   const rebalance = REBALANCE_VALUES.includes(r) ? r as UrlRebalance : undefined;
 
+  // US CPI deflates US-dollar values only
+  const inflation = params.get('i') === '1' && currency === 'USD';
+
   return {
     portfolios, startDate, endDate, currency,
     ...(alignStart !== undefined && { alignStart }),
     ...(rebalance && { rebalance }),
+    ...(inflation && { inflation }),
   };
 }
 
@@ -212,6 +220,7 @@ export function isDefaultState(
     && state.currency === config.defaultCurrency
     && state.alignStart === undefined
     && state.rebalance === undefined
+    && !state.inflation
     && state.portfolios.length === defaultPortfolios.length
     && state.portfolios.every((p, i) => p.name === defaultPortfolios[i].name
       && sameAssets(p.assets, defaultPortfolios[i].assets));
@@ -251,6 +260,7 @@ export function serializeUrlState(
   if (state.currency !== config.defaultCurrency) params.set('c', state.currency);
   if (state.alignStart !== undefined) params.set('a', state.alignStart ? '1' : '0');
   if (state.rebalance) params.set('r', state.rebalance);
+  if (state.inflation && state.currency === 'USD') params.set('i', '1');
   // Keep ~ : , @ readable in the address bar (all are safe in a query value)
   return `?${params.toString().replace(/%7E/gi, '~').replace(/%3A/gi, ':').replace(/%2C/gi, ',').replace(/%40/gi, '@')}`;
 }

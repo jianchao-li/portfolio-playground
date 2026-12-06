@@ -10,7 +10,7 @@ export const metadata = textPageMetadata(
 
 export default function TermsPage() {
   return (
-    <TextPage title="Terms of Use" updated="2026-12-05">
+    <TextPage title="Terms of Use" updated="2026-12-06">
       <p className="guide-lead">
         {SITE_NAME} is a free tool for learning how portfolios of funds, stocks and other assets
         would have performed in the past. By using it you agree to these terms. If you do not
@@ -40,8 +40,8 @@ export default function TermsPage() {
 
       <h2>Market data</h2>
       <p>
-        Prices, exchange rates and interest rates come from third-party sources, currently Yahoo
-        Finance, and are provided as is. They may be inaccurate, delayed, incomplete or revised,
+        Prices, exchange rates, interest rates and consumer price indexes come from third-party
+        sources, currently Yahoo Finance and FRED, and are provided as is. They may be inaccurate, delayed, incomplete or revised,
         and a fund’s history only goes back to its launch. Fund names and ticker symbols belong
         to their owners; {SITE_NAME} is not affiliated with or endorsed by any fund provider,
         exchange or data source. Do not rely on the site as your only source of information.

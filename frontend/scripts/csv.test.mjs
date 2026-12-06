@@ -99,6 +99,60 @@ test('export: header, stats and daily values', () => {
   ]);
 });
 
+test('export: calendar-year returns, one row per portfolio and year', () => {
+  const calendarYears = [
+    [
+      { year: 2023, value: 0.12169999999999992, startsLate: true, endsEarly: false, partial: true, from: '2023-01-03', to: '2023-12-29' },
+      { year: 2024, value: -0.125, startsLate: false, endsEarly: false, partial: false, from: '2023-12-29', to: '2024-12-31' },
+    ],
+    [],
+  ];
+  const rows = parseCsv(buildExportCsv({ ...sample, calendarYears }).slice(1));
+  const header = rows.findIndex((r) => r[0] === 'Portfolio' && r[1] === 'Year');
+  assert.ok(rows[header - 1][0].startsWith('Calendar-year returns ('));
+  assert.ok(!buildExportCsv({ ...sample, calendarYears }).includes('"Calendar-year'), 'title needs no quoting');
+  assert.deepEqual(rows[header], ['Portfolio', 'Year', 'From', 'To', 'Return', 'Full year']);
+  assert.deepEqual(rows.slice(header + 1, header + 4), [
+    ['S&P 500', '2023', '2023-01-03', '2023-12-29', '0.1217', 'no'],
+    ['S&P 500', '2024', '2023-12-29', '2024-12-31', '-0.125', 'yes'],
+    [''],
+  ]);
+  // Before the daily values
+  assert.ok(header < rows.findIndex((r) => r[0] === 'Date'));
+  // No rows, no section
+  const without = parseCsv(buildExportCsv({ ...sample, calendarYears: [[], []] }).slice(1));
+  assert.ok(!without.some((r) => r[0]?.startsWith('Calendar-year returns')));
+});
+
+test('export: correlation matrix, blank where there are too few returns', () => {
+  const pair = (value) => ({ value, count: 30 });
+  const correlations = [[pair(1), pair(0.123456)], [pair(0.123456), pair(null)]];
+  const rows = parseCsv(buildExportCsv({ ...sample, correlations }).slice(1));
+  const title = rows.findIndex((r) => r[0].startsWith('Correlation of daily returns ('));
+  assert.ok(title > 0);
+  assert.deepEqual(rows.slice(title + 1, title + 4), [
+    ['Portfolio', 'S&P 500', `'=evil, "co"`],
+    ['S&P 500', '1', '0.1235'],
+    [`'=evil, "co"`, '0.1235', ''],
+  ]);
+  assert.ok(title < rows.findIndex((r) => r[0] === 'Date'));
+  assert.ok(!buildExportCsv({ ...sample, correlations }).includes('"Correlation'), 'title needs no quoting');
+  // A single portfolio has nothing to correlate with
+  const one = buildExportCsv({ ...sample, portfolios: sample.portfolios.slice(0, 1), correlations: [[pair(1)]] });
+  assert.ok(!one.includes('Correlation of daily returns'));
+});
+
+test('export: after inflation, the header says so', () => {
+  const rows = parseCsv(buildExportCsv({ ...sample, currency: 'USD', inflation: { cpiThrough: '2026-10-01' } }).slice(1));
+  const rebalancing = rows.findIndex((r) => r[0] === 'Rebalancing');
+  assert.equal(rows[rebalancing + 1][0], 'Inflation');
+  assert.match(rows[rebalancing + 1][1], /^After US inflation: .*latest month 2026-10\); Sharpe and Sortino use nominal returns$/);
+  assert.ok(rows.some((r) => /^Daily value \(USD after inflation/.test(r[0])));
+  // Nominal exports have neither
+  const nominal = parseCsv(buildExportCsv(sample).slice(1));
+  assert.ok(!nominal.some((r) => r[0] === 'Inflation' || /after inflation/.test(r[0])));
+});
+
 test('file name is safe', () => {
   assert.equal(exportFileName(sample), 'portfolio-playground_2024-01-01_2024-01-12_JPY.csv');
   assert.equal(exportFileName({ startDate: '../x', endDate: 'y z', currency: 'U/SD' }), 'portfolio-playground_.._x_y_z_U_SD.csv');

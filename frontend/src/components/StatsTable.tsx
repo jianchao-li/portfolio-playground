@@ -130,6 +130,8 @@ interface StatsTableProps {
   unconvertedCurrencies?: string[];
   /** Rebalancing schedule the stats were computed with. */
   rebalance?: 'none' | 'monthly' | 'quarterly' | 'annually';
+  /** The values are after US inflation (Sharpe and Sortino stay nominal). */
+  inflation?: boolean;
 }
 
 function AlignControl({ checked, onChange, disabled, windows }: NonNullable<StatsTableProps['align']>) {
@@ -173,7 +175,7 @@ function AlignControl({ checked, onChange, disabled, windows }: NonNullable<Stat
 
 export default function StatsTable({
   stats, onHighlight, dataWindow, sourceNote, alignedStart, align, unconvertedCurrencies = [],
-  rebalance = 'none',
+  rebalance = 'none', inflation = false,
 }: StatsTableProps) {
   return (
     <div className="stats-table-container">
@@ -258,9 +260,10 @@ export default function StatsTable({
           {rebalance === 'none'
             ? 'Buy-and-hold, no rebalancing'
             : `Rebalanced ${rebalance} to target weights (no costs)`}
+          {inflation && ' · After US inflation (CPI)'}
           {' · '}Annualized over calendar time
-          (annualized return needs about a year of data) · Sharpe and Sortino use the average
-          13-week US T-bill rate when positive
+          (annualized return needs about a year of data) · Sharpe and Sortino use
+          {inflation && ' nominal returns and'} the average 13-week US T-bill rate when positive
           {' · '}<a href="/methodology#statistics">How these are calculated</a>
           {unconvertedCurrencies.length > 0 && (
             <span className="footnote-line">{' '}

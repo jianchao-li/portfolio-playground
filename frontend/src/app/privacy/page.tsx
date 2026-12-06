@@ -9,7 +9,7 @@ export const metadata = textPageMetadata(
 
 export default function PrivacyPage() {
   return (
-    <TextPage title="Privacy Policy" updated="2026-12-05">
+    <TextPage title="Privacy Policy" updated="2026-12-06">
       <p className="guide-lead">
         {SITE_NAME} has no accounts, sets no cookies, and runs no analytics, advertising or
         tracking scripts. This page explains the small amount of information the site does
@@ -52,6 +52,12 @@ export default function PrivacyPage() {
         Finance. To do that, the server sends Yahoo the ticker symbols in your portfolios and the
         text you type into the symbol search, but nothing about you: your browser does not
         contact Yahoo, so your IP address is not sent to it.
+      </p>
+      <p>
+        When results are shown after inflation, the server also downloads the US consumer price
+        index from <a href="https://fred.stlouisfed.org/">FRED</a>, the Federal Reserve Bank of
+        St. Louis’s data service. That download is the same for every visitor: it includes
+        nothing from your portfolios and nothing about you.
       </p>
 
       <h2>Browser storage</h2>

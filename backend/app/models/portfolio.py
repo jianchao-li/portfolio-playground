@@ -64,6 +64,15 @@ Rebalance = Literal["none", "monthly", "quarterly", "annually"]
 REBALANCE_DESCRIPTION = (
     "Reset to target weights on the first trading day of each period (no costs); 'none' = buy-and-hold"
 )
+INFLATION_DESCRIPTION = (
+    "Deflate values by US consumer prices (CPI-U), so returns are after inflation; USD only. "
+    "Sharpe and Sortino ratios stay on nominal returns"
+)
+
+
+def _validate_inflation(currency: str, inflation_adjusted: bool) -> None:
+    if inflation_adjusted and currency != "USD":
+        raise ValueError("Inflation adjustment uses US consumer prices, so it is only available in USD")
 
 
 class AnalysisRequest(BaseModel):
@@ -72,10 +81,12 @@ class AnalysisRequest(BaseModel):
     end_date: date
     currency: SupportedCurrency = Field(default="USD", description="Currency for portfolio values")
     rebalance: Rebalance = Field(default="none", description=REBALANCE_DESCRIPTION)
+    inflation_adjusted: bool = Field(default=False, description=INFLATION_DESCRIPTION)
 
     @model_validator(mode='after')
     def validate_dates(self) -> Self:
         _validate_date_range(self.start_date, self.end_date)
+        _validate_inflation(self.currency, self.inflation_adjusted)
         return self
 
 
@@ -89,10 +100,12 @@ class ComparisonRequest(BaseModel):
         default=False,
         description="Clip every portfolio to the latest common start date (when their data starts differ)",
     )
+    inflation_adjusted: bool = Field(default=False, description=INFLATION_DESCRIPTION)
 
     @model_validator(mode='after')
     def validate_dates_and_assets(self) -> Self:
         _validate_date_range(self.start_date, self.end_date)
+        _validate_inflation(self.currency, self.inflation_adjusted)
         total_assets = sum(len(p.assets) for p in self.portfolios)
         if total_assets > 50:
             raise ValueError(f"Total assets across all portfolios cannot exceed 50 (got {total_assets})")
@@ -130,6 +143,9 @@ class AnalysisResponse(BaseModel):
     # First/last date with data in the requested range, before any alignment
     data_start: date
     data_end: date
+    # With inflation_adjusted: first day of the latest CPI month the values
+    # depend on (days past its 15th keep its value); otherwise None
+    cpi_through: date | None = None
 
 
 class ComparisonResponse(BaseModel):

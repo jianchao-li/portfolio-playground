@@ -13,6 +13,7 @@ from app.models.portfolio import (
     Portfolio,
 )
 from app.services.analyzer import AnalysisResult, PortfolioAnalyzer
+from app.services import cpi as cpi_service
 from app.services.asset_info import get_currencies as get_asset_currencies
 from app.services.currency import get_currency_list
 
@@ -28,6 +29,7 @@ def _response(portfolio: Portfolio, result: AnalysisResult, currency: str,
                 for a in portfolio.assets],
         data_start=result.data_start,
         data_end=result.data_end,
+        cpi_through=result.cpi_through,
     )
 
 
@@ -55,11 +57,14 @@ def analyze_portfolio(request: Request, body: AnalysisRequest):
             end_date=body.end_date,
             currency=body.currency,
             rebalance=body.rebalance,
+            inflation_adjusted=body.inflation_adjusted,
         )
         asset_currencies = get_asset_currencies([a.symbol for a in body.portfolio.assets])
         return _response(body.portfolio, result, body.currency, asset_currencies)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except cpi_service.CpiUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e))
     except Exception:
         logging.exception("Portfolio analysis failed")
         raise HTTPException(status_code=500, detail=INTERNAL_ERROR_DETAIL)
@@ -109,6 +114,8 @@ def _compare(body: ComparisonRequest) -> ComparisonResponse:
             exchange_rates = analyzer.currency_service.fetch_exchange_rates(
                 body.currency, body.start_date, body.end_date
             )
+        # One CPI series for every portfolio (downloaded at most every few hours)
+        cpi = cpi_service.monthly_cpi() if body.inflation_adjusted else None
 
         # Clip everyone to the latest common start, only if starts differ
         aligned_start = (
@@ -129,12 +136,16 @@ def _compare(body: ComparisonRequest) -> ComparisonResponse:
                 all_prices=all_prices,
                 align_start=aligned_start,
                 rebalance=body.rebalance,
+                inflation_adjusted=body.inflation_adjusted,
+                cpi=cpi,
             )
             results.append(_response(portfolio, result, body.currency, asset_currencies))
 
         return ComparisonResponse(portfolios=results, aligned_start=aligned_start)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except cpi_service.CpiUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e))
     except Exception:
         logging.exception("Portfolio analysis failed")
         raise HTTPException(status_code=500, detail=INTERNAL_ERROR_DETAIL)

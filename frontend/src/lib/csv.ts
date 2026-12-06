@@ -6,6 +6,9 @@
  * (scripts/csv.test.mjs).
  */
 
+import type { CalendarYear } from './calendarYears';
+import type { PairCorrelation } from './correlation';
+
 export type Cell = string | number | null | undefined;
 
 const REBALANCE_PERIOD = { monthly: 'month', quarterly: 'quarter', annually: 'year' } as const;
@@ -69,12 +72,19 @@ export interface ExportInput {
   notes: string[];
   /** Page URL that reproduces this view. */
   url?: string;
+  /** Each portfolio's calendar-year returns, in the order of `portfolios`. */
+  calendarYears?: readonly (readonly CalendarYear[])[];
+  /** Correlation of daily returns between portfolios (N×N, order of `portfolios`). */
+  correlations?: readonly (readonly PairCorrelation[])[];
+  /** Values are after inflation: the latest US CPI month used (YYYY-MM-DD). */
+  inflation?: { cpiThrough: string };
 }
 
 /**
  * The export: a short header (window, currency, source, as-of date,
  * methodology), the statistics
- * table (returns and ratios as decimals), then daily values for every
+ * table (returns and ratios as decimals), calendar-year returns (one row per
+ * portfolio and year), the correlation matrix, then daily values for every
  * portfolio on the union of their dates (blank before a portfolio starts).
  */
 export function buildExportCsv(input: ExportInput): string {
@@ -86,6 +96,9 @@ export function buildExportCsv(input: ExportInput): string {
   ];
   if (input.alignedStart) rows.push(['Aligned start date', input.alignedStart]);
   rows.push(['Rebalancing', rebalanceText(input.rebalance ?? 'none')]);
+  if (input.inflation) {
+    rows.push(['Inflation', `After US inflation: values deflated by US CPI-U (not seasonally adjusted; latest month ${input.inflation.cpiThrough.slice(0, 7)}); Sharpe and Sortino use nominal returns`]);
+  }
   if (input.url) rows.push(['Link', input.url]);
   if (input.source) rows.push(['Source', input.source]);
   // Latest date with data in the export
@@ -113,7 +126,32 @@ export function buildExportCsv(input: ExportInput): string {
   }
   rows.push([]);
 
-  rows.push([`Daily value (${currency}; each portfolio starts at 100 USD converted at the start date's rate)`]);
+  const years = input.calendarYears ?? [];
+  if (years.some((r) => r.length > 0)) {
+    rows.push(['Calendar-year returns (decimals: 0.1 = 10%; From is the last close of the year before or the first date with data; To is the last close in the year)']);
+    rows.push(['Portfolio', 'Year', 'From', 'To', 'Return', 'Full year']);
+    portfolios.forEach((p, i) => {
+      // Rounded like the statistics (0.01 percentage point)
+      for (const r of years[i] ?? []) {
+        rows.push([p.name, r.year, r.from, r.to, Math.round(r.value * 1e4) / 1e4, r.partial ? 'no' : 'yes']);
+      }
+    });
+    rows.push([]);
+  }
+
+  const correlations = input.correlations ?? [];
+  if (portfolios.length > 1 && correlations.length === portfolios.length) {
+    rows.push(['Correlation of daily returns (Pearson; returns between consecutive dates both portfolios have; blank: too few)']);
+    rows.push(['Portfolio', ...portfolios.map((p) => p.name)]);
+    portfolios.forEach((p, i) => {
+      rows.push([p.name, ...correlations[i].map((c) => (c.value == null ? null : Math.round(c.value * 1e4) / 1e4))]);
+    });
+    rows.push([]);
+  }
+
+  rows.push([input.inflation
+    ? `Daily value (${currency} after inflation, in prices of each portfolio's first day; each portfolio starts at 100)`
+    : `Daily value (${currency}; each portfolio starts at 100 USD converted at the start date's rate)`]);
   rows.push(['Date', ...portfolios.map((p) => p.name)]);
   const byDate = portfolios.map((p) => new Map(p.performance.dates.map((d, i) => [d, p.performance.values[i]])));
   const dates = Array.from(new Set(portfolios.flatMap((p) => p.performance.dates))).sort();

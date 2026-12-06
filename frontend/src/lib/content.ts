@@ -44,7 +44,7 @@ export const METHODOLOGY: { heading: string; text: string }[] = [
   },
   {
     heading: 'Currencies',
-    text: 'Results can be shown in 40 currencies using daily exchange rates, so you can see how a US fund would have performed for an investor in euros, pounds or yen, including currency gains and losses.',
+    text: 'Results can be shown in 40 currencies using daily exchange rates, so you can see how a US fund would have performed for an investor in euros, pounds or yen, including currency gains and losses. In US dollars, they can also be shown after inflation, deflated by the US consumer price index.',
   },
   {
     heading: 'Limitations',
@@ -60,7 +60,7 @@ export const FAQ: { question: string; answer: string }[] = [
   },
   {
     question: 'Where does the data come from?',
-    answer: 'Daily adjusted closing prices and exchange rates come from Yahoo Finance. The risk-free rate is the 13-week US Treasury bill yield.',
+    answer: 'Daily adjusted closing prices and exchange rates come from Yahoo Finance. The risk-free rate is the 13-week US Treasury bill yield. Inflation figures are the US consumer price index (CPI-U) from the Bureau of Labor Statistics, downloaded from FRED.',
   },
   {
     question: 'Are dividends included in the returns?',
@@ -75,12 +75,16 @@ export const FAQ: { question: string; answer: string }[] = [
     answer: 'Yes. Pick any of 40 currencies and all values and statistics are converted with daily exchange rates.',
   },
   {
+    question: 'Can I see returns after inflation?',
+    answer: 'Yes, in US dollars. Tick "After inflation (US CPI)" and every value is deflated by the US consumer price index, so returns show the change in purchasing power. Sharpe and Sortino ratios stay on returns before inflation, because the T-bill rate they compare against is before inflation too.',
+  },
+  {
     question: 'Why do some portfolios start later than others?',
     answer: 'A portfolio can only start once every fund in it has price data. When portfolios start on different dates, you can align them all to the latest common start so the comparison is fair.',
   },
   {
     question: 'Can I share or download a comparison?',
-    answer: 'Yes. The Share button copies a link that reopens the same portfolios, dates, currency and rebalancing, and the CSV button downloads the daily values and statistics.',
+    answer: 'Yes. The Share button copies a link that reopens the same portfolios, dates, currency, rebalancing and inflation setting, and the CSV button downloads the daily values and statistics.',
   },
   {
     question: 'Is this financial advice?',

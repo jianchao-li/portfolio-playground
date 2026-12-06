@@ -6,7 +6,7 @@ import {
   lookup, backoffAfter, canPrefetch, RATE_LIMIT_BACKOFF_MS, inflightCovers, awaitPrefetched,
 } from '../src/lib/presetPrefetch.ts';
 
-const q = { startDate: '2023-01-01', endDate: '2026-11-08', currency: 'USD', align: true, rebalance: 'none' };
+const q = { startDate: '2023-01-01', endDate: '2026-11-08', currency: 'USD', align: true, rebalance: 'none', inflation: false };
 const PRESETS = [
   { name: 'S&P 500', assets: [{ symbol: 'VOO', weight: 1 }] },
   { name: 'NASDAQ 100', assets: [{ symbol: 'QQQ', weight: 1 }] },
@@ -14,10 +14,10 @@ const PRESETS = [
 ];
 const resp = (name) => ({ stats: { name }, performance: { dates: [], values: [] }, currency: 'USD' });
 
-test('key covers dates, currency, align and rebalance', () => {
+test('key covers dates, currency, align, rebalance and inflation', () => {
   const k = prefetchKey(q);
   for (const change of [{ startDate: '2024-01-01' }, { endDate: '2026-11-07' }, { currency: 'EUR' },
-    { align: false }, { rebalance: 'monthly' }]) {
+    { align: false }, { rebalance: 'monthly' }, { inflation: true }]) {
     assert.notEqual(prefetchKey({ ...q, ...change }), k, JSON.stringify(change));
   }
   assert.equal(prefetchKey({ ...q }), k);
@@ -35,6 +35,8 @@ test('batched request body is unaligned, like /analyze, and keeps rebalance', ()
   assert.deepEqual(body.portfolios.map((p) => p.name), ['NASDAQ 100', 'Gold']);
   assert.equal(body.start_date, q.startDate);
   assert.equal(body.currency, 'USD');
+  assert.equal(body.inflation_adjusted, false);
+  assert.equal(JSON.parse(prefetchBody(PRESETS, { ...q, inflation: true })).inflation_adjusted, true);
 });
 
 test('lookup hits only for the same key and the same holdings', () => {

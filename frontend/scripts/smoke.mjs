@@ -265,8 +265,9 @@ test('key takeaways are worded from the statistics; About, methodology and polic
   assert.match(summary, /Highest return: /);
   assert.match(summary, /Hypothetical backtest/);
   const sources = await page.$$eval('.source-note', (ps) => ps.map((p) => p.textContent));
-  assert.equal(sources.length, 2, 'a source line under the chart and under the table');
-  assert.equal(sources[0], sources[1]);
+  assert.ok(await page.$('.results-card-chart .source-note'), 'a source line under the chart');
+  assert.ok(await page.$('.results-card-table .source-note'), 'a source line under the table');
+  assert.ok(sources.every((line) => line === sources[0]), 'every source line is the same');
   assert.match(sources[0], /^Source: Yahoo Finance; Portfolio Playground calculations\. Data as of \w+ \d{1,2}, \d{4}\. Total return in USD, dividends reinvested\. Hypothetical backtest\.$/);
   const footerLinks = await page.$$eval('.site-footer a', (as) => as.map((a) => a.getAttribute('href')));
   assert.ok(['/about', '/methodology', '/terms', '/privacy'].every((h) => footerLinks.includes(h)), `footer links: ${footerLinks}`);
@@ -402,6 +403,56 @@ test('drawdown view: deepest drawdown per portfolio equals the table\'s Max DD',
   await page.waitForSelector('.recharts-line-curve');
 });
 
+test('calendar-year returns: full and partial years, best and worst, rows link up to the total return', async () => {
+  const percent = (text) => parseFloat(text.replace('\u2212', '-')) / 100;
+  const card = () => page.evaluate(() => {
+    const table = document.querySelector('.calendar-years-table');
+    if (!table) return null;
+    const cells = (tr) => [...tr.querySelectorAll('td')].map((td) => td.firstChild.textContent);
+    return {
+      names: [...table.querySelectorAll('thead th')].slice(1).map((th) => th.textContent.trim()),
+      years: [...table.querySelectorAll('tbody tr')].map((tr) => ({
+        label: tr.querySelector('th').textContent.trim(),
+        cells: cells(tr),
+      })),
+      extremes: [...table.querySelectorAll('tfoot tr')].map((tr) => cells(tr)),
+      tags: table.querySelectorAll('.calendar-years-tag').length,
+      link: document.querySelector('.calendar-years .stats-footnote a')?.getAttribute('href'),
+    };
+  });
+
+  // From the last trading day of 2016 to the end of 2021: five full years
+  await setRange('2016-12-30', '2021-12-31');
+  await page.waitForSelector('.calendar-years-table', { timeout: 5_000 });
+  const full = await card();
+  assert.deepEqual(full.years.map((y) => y.label), ['2021', '2020', '2019', '2018', '2017']);
+  assert.equal(full.extremes.length, 2, 'best and worst rows');
+  assert.equal(full.tags, 2 * full.names.length, 'a best and a worst tag per portfolio');
+  assert.equal(full.link, '/methodology#calendar-years');
+  const totals = Object.fromEntries((await rows()).map((r) => [r.name, percent(r.total)]));
+  full.names.forEach((name, i) => {
+    const product = full.years.reduce((acc, y) => acc * (1 + percent(y.cells[i])), 1);
+    assert.ok(Math.abs(product - 1 - totals[name]) < 0.002, `${name}: years compound to ${product - 1}, total ${totals[name]}`);
+    const values = full.years.map((y) => percent(y.cells[i]));
+    assert.equal(percent(full.extremes[0][i]), Math.max(...values), `${name}: best year`);
+    assert.equal(percent(full.extremes[1][i]), Math.min(...values), `${name}: worst year`);
+  });
+
+  // Starting and ending mid-year: the first and last rows are partial and dated
+  await setRange('2017-06-15', '2021-06-30');
+  const partial = await card();
+  assert.deepEqual(partial.years.map((y) => y.label), ['2021to Jun 30', '2020', '2019', '2018', '2017from Jun 15']);
+
+  // Within a single year there is no full year, so no card (end first: the
+  // start must stay before the end)
+  await setDate('end-date', '2025-09-30');
+  await setRange('2025-02-03', '2025-09-30');
+  assert.equal(await card(), null);
+
+  await clickButton('.range-presets', '3Y');
+  await waitIdle();
+});
+
 test('CSV export: downloads the current view with every portfolio', async () => {
   await page.click('.csv-btn');
   await page.waitForFunction(() => window.__downloads?.[0]?.text != null, { timeout: 5_000 });
@@ -409,6 +460,153 @@ test('CSV export: downloads the current view with every portfolio', async () => 
   assert.match(file.name, /\.csv$/);
   for (const name of await names()) assert.ok(file.text.includes(name), `CSV includes ${name}`);
   assert.ok(file.text.split('\n').length > 50, 'CSV includes daily values');
+});
+
+test('correlation matrix: symmetric, 1 on the diagonal, matches the CSV\'s daily values', async () => {
+  const matrix = await page.evaluate(() => {
+    const table = document.querySelector('.correlation-table');
+    if (!table) return null;
+    return {
+      names: [...table.querySelectorAll('thead th')].slice(1).map((th) => th.textContent.trim()),
+      cells: [...table.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent)),
+      link: document.querySelector('.correlation .stats-footnote a')?.getAttribute('href'),
+    };
+  });
+  assert.ok(matrix, 'correlation card shown for several portfolios');
+  assert.deepEqual(matrix.names, await names());
+  assert.equal(matrix.link, '/methodology#correlation');
+  const value = (text) => parseFloat(text.replace('\u2212', '-'));
+  matrix.cells.forEach((row, i) => row.forEach((text, j) => {
+    if (i === j) assert.equal(text, '1.00');
+    else {
+      assert.equal(text, matrix.cells[j][i], `symmetric at ${i},${j}`);
+      assert.ok(Math.abs(value(text)) <= 1, `in range: ${text}`);
+    }
+  }));
+
+  // Recompute the first pair from the daily values in the CSV export above
+  const [file] = await page.evaluate(() => window.__downloads);
+  assert.match(file.text, /\r\nCorrelation of daily returns \(Pearson/);
+  const lines = file.text.split('\r\n');
+  const start = lines.findIndex((l) => l.startsWith('Date,')) + 1;
+  const daily = lines.slice(start).filter(Boolean).map((l) => l.split(','));
+  const both = daily.filter((r) => r[1] !== '' && r[2] !== '').map((r) => [Number(r[1]), Number(r[2])]);
+  const ret = (k) => both.slice(1).map((r, t) => r[k] / both[t][k] - 1);
+  const [x, y] = [ret(0), ret(1)];
+  const mean = (v) => v.reduce((s, e) => s + e, 0) / v.length;
+  const [mx, my] = [mean(x), mean(y)];
+  const sxy = x.reduce((s, e, t) => s + (e - mx) * (y[t] - my), 0);
+  const sxx = x.reduce((s, e) => s + (e - mx) ** 2, 0);
+  const syy = y.reduce((s, e) => s + (e - my) ** 2, 0);
+  const rho = sxy / Math.sqrt(sxx * syy);
+  assert.ok(Math.abs(rho - value(matrix.cells[0][1])) <= 0.005 + 1e-9, `card ${matrix.cells[0][1]} vs recomputed ${rho}`);
+});
+
+test('rolling view: windows the data covers, 1-year summary matches the CSV\'s daily values', async () => {
+  // Five years of data: 1- and 3-year windows, not 5 or 10
+  await setRange('2016-12-30', '2021-12-31');
+  await clickButton('.chart-view-toggle', 'Rolling');
+  await page.waitForSelector('[data-testid="rolling-summary"]', { timeout: 5_000 });
+  const windowButtons = () => page.$$eval('.rolling-controls button', (bs) => bs.map((b) => ({
+    label: b.textContent, disabled: b.disabled, pressed: b.getAttribute('aria-pressed') === 'true',
+  })));
+  assert.deepEqual(await windowButtons(), [
+    { label: '1Y', disabled: false, pressed: false },
+    { label: '3Y', disabled: false, pressed: true },
+    { label: '5Y', disabled: true, pressed: false },
+    { label: '10Y', disabled: true, pressed: false },
+  ]);
+  assert.equal(await page.$('.chart-legend'), null, 'the summary table stands in for the legend');
+  await clickButton('.rolling-controls', '1Y');
+  await page.waitForFunction(() => document.querySelector('[data-testid="rolling-summary"] caption')?.textContent === '1-year rolling returns');
+  const shown = await page.$eval('[data-testid="rolling-summary"] tbody tr', (tr) => {
+    const cells = [...tr.querySelectorAll('td')];
+    return {
+      name: tr.querySelector('th').textContent.trim(),
+      best: cells[0].firstChild.textContent,
+      worst: cells[1].firstChild.textContent,
+      median: cells[2].textContent,
+      positive: cells[3].firstChild.textContent,
+      count: cells[3].lastChild.textContent,
+    };
+  });
+
+  // Recompute from the daily values in a CSV of this view
+  const before = await page.evaluate(() => window.__downloads?.length ?? 0);
+  await page.click('.csv-btn');
+  await page.waitForFunction((n) => window.__downloads?.[n]?.text != null, { timeout: 5_000 }, before);
+  const file = await page.evaluate((n) => window.__downloads[n], before);
+  const lines = file.text.split('\r\n');
+  const header = lines.findIndex((l) => l.startsWith('Date,'));
+  assert.equal(lines[header].split(',')[1], shown.name);
+  const daily = lines.slice(header + 1).filter(Boolean).map((l) => l.split(','))
+    .filter((r) => r[1] !== '').map((r) => [r[0], Number(r[1])]);
+  const leap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const yearBefore = (d) => {
+    const y = Number(d.slice(0, 4)) - 1;
+    return `${y}-${d.slice(5) === '02-29' && !leap(y) ? '02-28' : d.slice(5)}`;
+  };
+  const windows = [];
+  for (const [date, value] of daily) {
+    const base = daily.filter(([d]) => d <= yearBefore(date)).at(-1);
+    if (base) windows.push(value / base[1] - 1);
+  }
+  const sorted = [...windows].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const pct = (text) => parseFloat(text.replace('\u2212', '-')) / 100;
+  const close = (text, v) => Math.abs(pct(text) - v) <= 0.00005 + 1e-12;
+  assert.ok(close(shown.best, sorted.at(-1)), `best ${shown.best} vs ${sorted.at(-1)}`);
+  assert.ok(close(shown.worst, sorted[0]), `worst ${shown.worst} vs ${sorted[0]}`);
+  assert.ok(close(shown.median, median), `median ${shown.median} vs ${median}`);
+  assert.equal(shown.count, `of ${windows.length.toLocaleString('en-US')}`);
+  assert.equal(shown.positive, `${Math.round((windows.filter((v) => v > 0).length / windows.length) * 100)}%`);
+
+  await clickButton('.chart-view-toggle', 'Growth');
+  await page.waitForSelector('.recharts-line-curve');
+  await clickButton('.range-presets', '3Y');
+  await waitIdle();
+});
+
+test('after inflation: re-queries, says so in every source line and the link; USD only', async () => {
+  const percent = (text) => parseFloat(text.replace('\u2212', '-')) / 100;
+  const nominal = Object.fromEntries((await rows()).map((r) => [r.name, percent(r.total)]));
+  const before = calls('compare').length;
+  await page.click('.inflation-toggle input');
+  await waitIdle();
+  assert.equal(calls('compare').slice(before).at(-1)?.body.inflation_adjusted, true, 'refresh asked for real values');
+  const sources = await page.$$eval('.source-note', (ps) => ps.map((p) => p.textContent));
+  assert.ok(sources.length >= 2);
+  for (const line of sources) {
+    assert.match(line, /^Source: Yahoo Finance; US Bureau of Labor Statistics via FRED; Portfolio Playground calculations\. /);
+    assert.match(line, /Total return in USD after inflation \(US CPI through October 2026\), dividends reinvested\./);
+  }
+  assert.match(await footnote(), /After US inflation \(CPI\)/);
+  assert.match(await footnote(), /Sharpe and Sortino use nominal returns and the average/);
+  // The mock's CPI rises 3% a year: every total return is lower after inflation
+  for (const r of await rows()) assert.ok(percent(r.total) < nominal[r.name], `${r.name}: ${r.total} vs nominal ${nominal[r.name]}`);
+  await page.waitForFunction(() => new URLSearchParams(window.location.search).get('i') === '1', { timeout: 2_000 })
+    .catch(() => assert.fail(`share link lacks i=1: ${page.url()}`));
+
+  // Another currency turns it off (US CPI deflates dollar values only)
+  await page.click('.currency-trigger');
+  await page.waitForSelector('.currency-option');
+  await page.evaluate(() => [...document.querySelectorAll('.currency-option')]
+    .find((o) => o.querySelector('.currency-option-code')?.textContent === 'EUR').click());
+  await waitIdle();
+  assert.deepEqual(await page.$eval('.inflation-toggle input', (i) => [i.checked, i.disabled]), [false, true]);
+  assert.match(await page.$eval('.inflation-toggle', (l) => l.textContent), /USD only/);
+  assert.equal(calls('compare').at(-1).body.inflation_adjusted, false);
+  assert.match(await page.$eval('.source-note', (p) => p.textContent), /Total return in EUR, dividends/);
+
+  await page.click('.currency-trigger');
+  await page.waitForSelector('.currency-option');
+  await page.evaluate(() => [...document.querySelectorAll('.currency-option')]
+    .find((o) => o.querySelector('.currency-option-code')?.textContent === 'USD').click());
+  await waitIdle();
+  assert.deepEqual(await page.$eval('.inflation-toggle input', (i) => [i.checked, i.disabled]), [false, false]);
+  await page.waitForFunction(() => !new URLSearchParams(window.location.search).has('i'), { timeout: 2_000 })
+    .catch(() => assert.fail(`i= left in the link: ${page.url()}`));
 });
 
 test('custom portfolios: ticker edit, name collision, rename in place, Esc + focus return', async () => {

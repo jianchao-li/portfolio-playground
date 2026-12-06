@@ -55,6 +55,8 @@ export interface AnalysisResponse {
   /** First/last date with data in the requested range, before any alignment (YYYY-MM-DD). */
   data_start: string;
   data_end: string;
+  /** After inflation: first day of the latest US CPI month used (YYYY-MM-DD); otherwise null. */
+  cpi_through?: string | null;
 }
 
 export interface ComparisonResponse {
@@ -104,7 +106,8 @@ export async function analyzePortfolio(
   endDate: string,
   currency: string = 'USD',
   signal?: AbortSignal,
-  rebalance: Rebalance = 'none'
+  rebalance: Rebalance = 'none',
+  inflationAdjusted = false
 ): Promise<AnalysisResponse> {
   return fetchFromAPI<AnalysisResponse>(
     '/api/portfolio/analyze',
@@ -117,6 +120,7 @@ export async function analyzePortfolio(
         end_date: endDate,
         currency,
         rebalance,
+        inflation_adjusted: inflationAdjusted,
       }),
       signal,
     },
@@ -131,7 +135,8 @@ export async function comparePortfolios(
   currency: string = 'USD',
   signal?: AbortSignal,
   alignStart = false,
-  rebalance: Rebalance = 'none'
+  rebalance: Rebalance = 'none',
+  inflationAdjusted = false
 ): Promise<ComparisonResponse> {
   return fetchFromAPI<ComparisonResponse>(
     '/api/portfolio/compare',
@@ -145,6 +150,7 @@ export async function comparePortfolios(
         currency,
         align_start: alignStart,
         rebalance,
+        inflation_adjusted: inflationAdjusted,
       }),
       signal,
     },
