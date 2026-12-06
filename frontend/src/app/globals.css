@@ -2268,6 +2268,8 @@ input[type="date"]:focus {
 
 /* Compact, to sit on the card title line like Export CSV / Share (28px >= 24px target) */
 .chart-view-toggle .range-preset {
+  /* each fits its label: on phones .range-preset gets flex: 1, which squeezes "Drawdown" */
+  flex: none;
   min-height: 1.75rem;
   padding: 0 0.6rem;
   font-size: 0.8rem;
