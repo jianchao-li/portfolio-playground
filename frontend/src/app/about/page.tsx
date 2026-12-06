@@ -68,8 +68,7 @@ export default function AboutPage() {
       <h2>Corrections and changes</h2>
       <p>
         If a number looks wrong or something doesn’t work, please{' '}
-        <a href={ISSUES_URL}>open an issue on GitHub</a> or get in touch through{' '}
-        <a href={AUTHOR.url}>{authorHost}</a>. For past updates, see the site’s{' '}
+        <a href={ISSUES_URL}>open an issue on GitHub</a>. For past updates, see the site’s{' '}
         <a href={CHANGELOG_URL}>version history</a>.
       </p>
 

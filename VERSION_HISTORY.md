@@ -10,6 +10,7 @@
 
 ### Trust
 - **Accuracy and Legal Review**: Landing-page facts are corrected: VEA also holds small companies, the 2011 gold start is described accurately, IBIT launched with the first US spot bitcoin ETFs rather than first bringing bitcoin to brokerage accounts, the Bogleheads are named after John Bogle, and the All Weather page says it is not Bridgewater's fund. Max drawdown is defined on daily closes instead of as the "worst-case loss". The Privacy Policy gives the right date the AI analysis was removed (December 5, 2026), says the data server's own logs record request addresses, that the US hosting providers may process logs outside Switzerland and the EU, and who runs the site, and no longer says the site holds nothing that can be connected to a visitor (logs can contain IP addresses). The Terms add that investing can lose money and that the site is not affiliated with index providers or the people behind the named strategies. The LICENSE names the author and the year the project started (2026)
+- **Fewer Contact Invitations**: The legal pages no longer ask visitors to send questions. The Terms drop their Contact section, the Privacy Policy's last section states who runs the site and where contact details are (Swiss data protection law asks for that), and the About page sends corrections to GitHub issues only
 
 ## 2026-12-05
 
