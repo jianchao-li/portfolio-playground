@@ -94,13 +94,6 @@ export default function TermsPage() {
         These terms may be updated from time to time. The date at the top shows the latest
         version, and continuing to use the site after a change means you accept it.
       </p>
-
-      <h2>Contact</h2>
-      <p>
-        Questions about these terms can be sent to the author through{' '}
-        <a href={AUTHOR.url}>{new URL(AUTHOR.url).host}</a>. See also the{' '}
-        <a href="/privacy">Privacy Policy</a>.
-      </p>
     </TextPage>
   );
 }

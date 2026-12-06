@@ -101,12 +101,11 @@ export default function PrivacyPage() {
         page will be updated first and the date at the top will change.
       </p>
 
-      <h2>Contact</h2>
+      <h2>Who runs the site</h2>
       <p>
-        {SITE_NAME} is run by {AUTHOR.name}, based in Zurich, Switzerland. Questions about this
-        policy can be sent to the author through{' '}
-        <a href={AUTHOR.url}>{new URL(AUTHOR.url).host}</a>. See also the{' '}
-        <a href="/terms">Terms of Use</a>.
+        {SITE_NAME} is run by {AUTHOR.name}, a private individual in Zurich, Switzerland.
+        Contact details are at <a href={AUTHOR.url}>{new URL(AUTHOR.url).host}</a>. See also
+        the <a href="/terms">Terms of Use</a>.
       </p>
     </TextPage>
   );
